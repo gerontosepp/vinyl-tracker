@@ -176,7 +176,7 @@ export class CollectionToolbarComponent {
     this.sortChange.emit(value);
   }
 
-  onPerPageSelect(value: any): void {
+  onPerPageSelect(value: string | number): void {
     this.perPageChange.emit(Number(value));
   }
 

@@ -70,7 +70,7 @@ export class RecordDetailModalComponent implements OnInit {
    */
   readonly mode = input<'collection' | 'wantToHave'>('collection');
 
-  readonly close = output<void>();
+  readonly closeModal = output<void>();
   readonly listenLogged = output<RecordDetailDto>();
   readonly conditionUpdated = output<RecordDetailDto>();
   readonly sortKeyUpdated = output<RecordDetailDto>();
@@ -239,7 +239,7 @@ export class RecordDetailModalComponent implements OnInit {
     } else if (this.showDeleteConfirm()) {
       this.cancelDelete();
     } else {
-      this.close.emit();
+      this.closeModal.emit();
     }
   }
 

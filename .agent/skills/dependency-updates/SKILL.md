@@ -24,7 +24,7 @@ cd ..
 1. **Rust Edition**:
    The project targets Rust 2024 edition (`edition = "2024"`).
 2. **Axum & Tower**:
-   Ensure compatibility between `axum` (0.8) and `tower-http` (0.6).
+   Ensure compatibility between `axum` (0.8) and `tower-http` (0.7).
 3. **Database Driver**:
    `sqlx` (0.9) is the only PostgreSQL driver; schema migrations run via `sqlx::migrate!` (feature `migrate`). Do not reintroduce `tokio-postgres`/`refinery`.
 4. **Workspace**:

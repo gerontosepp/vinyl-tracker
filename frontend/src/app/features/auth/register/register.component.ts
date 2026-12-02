@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { APP_VERSION } from '../../../core/constants/release-info.data';
+import { getErrorStatus } from '../../../core/utils/error';
 
 @Component({
   selector: 'app-register',
@@ -140,8 +141,8 @@ export class RegisterComponent {
     try {
       await this.authService.register(this.username, this.password);
       this.router.navigate(['/']);
-    } catch (err: any) {
-      if (err?.status === 429) {
+    } catch (err) {
+      if (getErrorStatus(err) === 429) {
         this.error.set('Too many attempts. Please wait a minute and try again.');
       } else {
         this.error.set('Registration failed. Username may be taken.');

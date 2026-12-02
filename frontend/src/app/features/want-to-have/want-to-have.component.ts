@@ -82,7 +82,7 @@ import { HelpLinkComponent } from '../../shared/components/help-link/help-link.c
         [loading]="loadingDetail()"
         [isWantBusy]="busy()"
         [wantToHaveId]="selected()?.id ?? null"
-        (close)="closeDetail()"
+        (closeModal)="closeDetail()"
         (addToCollection)="addToCollection()"
         (removeWanted)="removeWanted()"
       />

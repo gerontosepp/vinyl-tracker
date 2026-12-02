@@ -12,7 +12,15 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
-    "items": []
+    "items": [
+      {
+        "title": "ESLint im Frontend (`#404`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Verbleibende Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad, Feature-Coverage) sind als Warnungen sichtbar und in `#406`, `#405` und `#407` erfasst.",
+        "details": []
+      }
+    ]
   },
   {
     "version": "v1.13.0",

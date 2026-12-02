@@ -211,7 +211,7 @@ import { TooltipDirective } from '../../shared/directives/tooltip.directive';
         [record]="selectedRecord()"
         [detail]="recordDetail()"
         [loading]="loadingDetail()"
-        (close)="closeDetail()"
+        (closeModal)="closeDetail()"
         (listenLogged)="onDetailChanged($event)"
         (conditionUpdated)="onDetailChanged($event)"
         (sortKeyUpdated)="onDetailChanged($event)"

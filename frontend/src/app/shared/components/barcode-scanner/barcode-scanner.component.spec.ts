@@ -6,7 +6,6 @@ import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ScannerService, SCAN_RESULT_DISPLAY_DEFAULT_SECONDS } from '../../../core/services/scanner.service';
 import { Observable, of, throwError } from 'rxjs';
-import { signal } from '@angular/core';
 import { User, ScanResult, SyncResult } from '../../../core/types';
 import { provideRouter } from '@angular/router';
 

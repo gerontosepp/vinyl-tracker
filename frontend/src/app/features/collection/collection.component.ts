@@ -51,7 +51,7 @@ import { toCollectionRelease } from './components/record-detail-modal/record-ref
     TranslatePipe,
     ManualRecordFormComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection.component.html',
 })
 export class CollectionComponent implements OnInit, OnDestroy {

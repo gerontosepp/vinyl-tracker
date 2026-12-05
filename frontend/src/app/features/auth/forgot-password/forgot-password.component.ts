@@ -10,7 +10,7 @@ import { firstValueFrom } from 'rxjs';
   selector: 'app-forgot-password',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="flex flex-col items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4 transition-colors"

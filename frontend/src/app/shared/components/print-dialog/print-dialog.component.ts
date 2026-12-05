@@ -27,7 +27,7 @@ const UNKNOWN_CD_COUNT = -1;
   selector: 'app-print-dialog',
   standalone: true,
   imports: [TranslatePipe, LucidePrinter, LucideX],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" (click)="close()">
       <div

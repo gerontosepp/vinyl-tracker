@@ -10,7 +10,7 @@ import { LucideChevronDown, LucideChevronUp } from '@lucide/angular';
   selector: 'app-top-records',
   standalone: true,
   imports: [TranslatePipe, LucideChevronDown, LucideChevronUp, NgTemplateOutlet, ArtistCollageComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Rank badge with medals for places 1-3 -->
     <ng-template #rankBadge let-idx>

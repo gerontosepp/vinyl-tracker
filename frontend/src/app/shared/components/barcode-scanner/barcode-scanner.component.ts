@@ -29,7 +29,7 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
     HelpLinkComponent,
     ManualRecordFormComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-center p-4 h-full">
       <h2 class="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100 flex items-center gap-1">

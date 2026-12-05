@@ -45,7 +45,7 @@ import { TooltipDirective } from '../../shared/directives/tooltip.directive';
     RecordDetailModalComponent,
     TranslatePipe,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-layout>
       @if (scannerService.showScanner()) {

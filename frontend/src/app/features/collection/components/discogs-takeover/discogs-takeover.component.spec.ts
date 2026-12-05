@@ -203,4 +203,15 @@ describe('DiscogsTakeoverComponent', () => {
       'Artist: Die Sterne\nTitle: Posen\nFormat: LP'
     );
   });
+
+  it('copies the record data via the button', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    (q('takeover-copy') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(writeText).toHaveBeenCalledWith(contributionText(detail));
+    expect(toast.showToast).toHaveBeenCalledWith('Daten in die Zwischenablage kopiert', 'success');
+  });
 });

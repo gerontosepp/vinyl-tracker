@@ -7,10 +7,17 @@
     "isUnreleased": true,
     "items": [
       {
+        "title": "Feature-Coverage erreicht die 80 %-Schwelle (`#407`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "`frontend/angular.json` schloss `src/app/features/**/*` pauschal von der Coverage-Messung aus. Der Ausschluss ist entfernt – Features, Services, Guards und Layout-Komponenten werden jetzt vollständig gemessen, mit Funktionstests in allen Feature-Bereichen (Settings, Shelf-View, Toolbar, Dashboard u. a.), einem Guard-Spec und API-Endpoint-Tests. Verbleibender Ausschluss nur noch `barcode-scanner/**`: die Kamerakomponente (`html5-qrcode`, HTTPS-Kontext) ist in jsdom nicht sinnvoll testbar.",
+        "details": []
+      },
+      {
         "title": "ESLint im Frontend (`#404`)",
         "type": "feat",
         "typeLabel": "Feature",
-        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Verbleibende Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad, Feature-Coverage) sind als Warnungen sichtbar und in `#406`, `#405` und `#407` erfasst.",
+        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Verbleibende Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad) sind als Warnungen sichtbar und in `#406` und `#405` erfasst.",
         "details": []
       }
     ]

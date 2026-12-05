@@ -16,7 +16,7 @@ import { NavIconComponent } from '../nav-icon/nav-icon.component';
   selector: 'app-bottom-nav',
   standalone: true,
   imports: [RouterLink, TranslatePipe, NavIconComponent, LucideLogOut],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
       class="md:hidden fixed bottom-0 left-0 right-0 z-50 flex justify-around items-center px-2 py-2 h-[80px] pb-safe bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-200/50 dark:border-slate-700 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] transition-colors"

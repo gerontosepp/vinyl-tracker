@@ -10,7 +10,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
   selector: 'app-recent-listens',
   standalone: true,
   imports: [LocalizedDatePipe, TranslatePipe, LucideTrash2, LucideChevronDown, LucideChevronUp, TooltipDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       [class]="

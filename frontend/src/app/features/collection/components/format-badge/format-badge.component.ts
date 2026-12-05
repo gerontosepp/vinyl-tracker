@@ -9,7 +9,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
   selector: 'app-format-badge',
   standalone: true,
   imports: [TranslatePipe, LucideDisc, LucideDiscAlbum, TooltipDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './format-badge.component.html',
 })
 export class FormatBadgeComponent {

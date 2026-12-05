@@ -48,7 +48,7 @@ export const ROON_LAST_ZONE_KEY = 'vinyl_last_roon_zone_id';
     LucideChevronDown,
     LucidePencil,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './record-detail-modal.component.html',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })

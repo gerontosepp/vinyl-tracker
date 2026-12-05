@@ -58,7 +58,7 @@ const INPUT_CLASS =
   selector: 'app-shelf-view',
   standalone: true,
   imports: [FormsModule, TranslatePipe, TooltipDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3 px-2">

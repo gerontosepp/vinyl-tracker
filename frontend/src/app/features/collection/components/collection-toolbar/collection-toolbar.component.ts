@@ -45,7 +45,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
     LucidePlus,
     LucideDatabase,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-toolbar.component.html',
 })
 export class CollectionToolbarComponent {

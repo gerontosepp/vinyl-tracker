@@ -45,7 +45,7 @@ interface PendingRestore {
     AiProviderSettingsComponent,
     TooltipDirective,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-layout>
       <div class="max-w-6xl mx-auto space-y-6">

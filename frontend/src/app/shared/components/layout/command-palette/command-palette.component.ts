@@ -40,7 +40,7 @@ const MAX_RESULTS = 12;
   selector: 'app-command-palette',
   standalone: true,
   imports: [TranslatePipe, NavIconComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ui.paletteOpen()) {
       <div

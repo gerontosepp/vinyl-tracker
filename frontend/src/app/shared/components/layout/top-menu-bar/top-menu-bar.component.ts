@@ -31,7 +31,7 @@ import { TooltipDirective } from '../../../directives/tooltip.directive';
     TranslatePipe,
     TooltipDirective,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (authService.user(); as user) {
       <header

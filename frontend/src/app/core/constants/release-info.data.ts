@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "ChangeDetection auf OnPush (`#406`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Alle 30 Komponenten mit `ChangeDetectionStrategy.Eager` sind auf `ChangeDetectionStrategy.OnPush` umgestellt (Layout, Widgets, Dialoge, Features). Die Komponenten und Services nutzen durchgängig Signale, alle Zonen-Timer (Scanner, Result-Reset, Now-Playing-Fortschritt) aktualisieren Signal-State – damit rendert Angular bei Signal-Änderungen auch außerhalb der Zone korrekt neu. Die ESLint-Regel `prefer-on-push-component-change-detection` meldet keine Warnung mehr; Tests (765), Lint (0 Errors) und Build sind grün.",
+        "details": []
+      },
+      {
         "title": "Feature-Coverage erreicht die 80 %-Schwelle (`#407`)",
         "type": "feat",
         "typeLabel": "Feature",
@@ -24,7 +31,7 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
         "title": "ESLint im Frontend (`#404`)",
         "type": "feat",
         "typeLabel": "Feature",
-        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Verbleibende Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad) sind als Warnungen sichtbar und in `#406` und `#405` erfasst.",
+        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Der verbleibende Backlog (klickbare Container ohne Tastaturpfad) ist als Warnung sichtbar und in `#405` erfasst.",
         "details": []
       }
     ]

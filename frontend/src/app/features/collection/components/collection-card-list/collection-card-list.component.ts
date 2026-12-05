@@ -22,7 +22,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
     TranslatePipe,
     TooltipDirective,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-card-list.component.html',
 })
 export class CollectionCardListComponent {

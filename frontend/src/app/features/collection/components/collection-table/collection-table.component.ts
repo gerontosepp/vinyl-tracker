@@ -28,7 +28,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
     LucideSquare,
     LucideExternalLink,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-table.component.html',
 })
 export class CollectionTableComponent {

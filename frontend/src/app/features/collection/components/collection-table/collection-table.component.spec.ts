@@ -204,4 +204,12 @@ describe('CollectionTableComponent', () => {
     expect(rows[1].querySelector('app-manual-badge')).not.toBeNull();
     expect(rows[1].querySelector('a[href*="discogs.com"]')).toBeNull();
   });
+
+  it('emits toggleSelectAll via the header button', () => {
+    vi.spyOn(component.toggleSelectAll, 'emit').mockReturnValue(undefined);
+    const headerBtn = fixture.nativeElement.querySelector('thead button') as HTMLButtonElement;
+    expect(headerBtn).toBeTruthy();
+    headerBtn.click();
+    expect(component.toggleSelectAll.emit).toHaveBeenCalled();
+  });
 });

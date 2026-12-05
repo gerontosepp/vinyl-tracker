@@ -99,4 +99,58 @@ describe('ForgotPasswordComponent', () => {
     expect(component.error()).toBe('Invalid verification credentials for password reset.');
     expect(router.navigate).not.toHaveBeenCalled();
   });
+
+  it('submits the form and updates the fields via the DOM', async () => {
+    apiService.resetPassword.mockReturnValue(of({ id: 1, username: 'testuser' }));
+
+    const username = fixture.nativeElement.querySelector('input[name="username"]') as HTMLInputElement;
+    const newPassword = fixture.nativeElement.querySelector('input[name="newPassword"]') as HTMLInputElement;
+    const confirmPassword = fixture.nativeElement.querySelector('input[name="confirmPassword"]') as HTMLInputElement;
+    const discogsToken = fixture.nativeElement.querySelector('input[name="discogsToken"]') as HTMLInputElement;
+
+    username.value = 'testuser';
+    username.dispatchEvent(new Event('input'));
+    newPassword.value = 'validPassword123!';
+    newPassword.dispatchEvent(new Event('input'));
+    confirmPassword.value = 'validPassword123!';
+    confirmPassword.dispatchEvent(new Event('input'));
+    discogsToken.value = 'my_discogs_token_123';
+    discogsToken.dispatchEvent(new Event('input'));
+
+    expect(component.username).toBe('testuser');
+    expect(component.newPassword).toBe('validPassword123!');
+    expect(component.confirmPassword).toBe('validPassword123!');
+    expect(component.discogsToken).toBe('my_discogs_token_123');
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+
+    await new Promise((r) => setTimeout(r, 0));
+    expect(apiService.resetPassword).toHaveBeenCalledWith('testuser', 'validPassword123!', 'my_discogs_token_123');
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('shows the rate-limit message for a 429 response', async () => {
+    apiService.resetPassword.mockReturnValue(throwError(() => ({ status: 429 })));
+    component.username = 'testuser';
+    component.newPassword = 'validPassword123!';
+    component.confirmPassword = 'validPassword123!';
+    component.discogsToken = 'token';
+
+    await component.handleSubmit();
+
+    expect(component.error()).toBe('Too many attempts. Please wait a minute and try again.');
+  });
+
+  it('shows a generic error without a detail', async () => {
+    apiService.resetPassword.mockReturnValue(throwError(() => new Error('network down')));
+    component.username = 'testuser';
+    component.newPassword = 'validPassword123!';
+    component.confirmPassword = 'validPassword123!';
+    component.discogsToken = 'token';
+
+    await component.handleSubmit();
+
+    expect(component.error()).toBe('Failed to reset password. Verify username and Discogs token.');
+  });
 });

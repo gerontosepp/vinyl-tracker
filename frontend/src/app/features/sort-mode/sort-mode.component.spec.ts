@@ -301,4 +301,23 @@ describe('SortModeComponent', () => {
     expect(component.starting()).toBe(false);
     expect(toast.showToast).toHaveBeenCalledWith(expect.any(String), 'error');
   });
+
+  it('updates the shelf, row and column via the template controls', async () => {
+    await setup();
+
+    const shelfSelect = el('sort-shelf') as HTMLSelectElement;
+    shelfSelect.value = '2';
+    shelfSelect.dispatchEvent(new Event('change'));
+    expect(component.shelfId()).toBe(2);
+
+    const row = el('sort-row') as HTMLInputElement;
+    row.value = '2';
+    row.dispatchEvent(new Event('input'));
+    expect(component.row()).toBe(2);
+
+    const column = el('sort-column') as HTMLInputElement;
+    column.value = '2';
+    column.dispatchEvent(new Event('input'));
+    expect(component.column()).toBe(2);
+  });
 });

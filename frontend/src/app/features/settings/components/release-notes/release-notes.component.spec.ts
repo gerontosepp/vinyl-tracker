@@ -123,4 +123,39 @@ describe('ReleaseNotesComponent', () => {
     expect(component.getTypeBadgeClass('docs')).toContain('blue');
     expect(component.getTypeBadgeClass('other')).toContain('slate');
   });
+
+  it('expands and collapses everything via the header buttons', () => {
+    releaseInfoService.collapseAll();
+    fixture.detectChanges();
+    expect(component.releaseInfo.expandedVersions().size).toBe(0);
+
+    const expandBtn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('changesExpandAll')
+    ) as HTMLButtonElement;
+    expandBtn.click();
+    fixture.detectChanges();
+    expect(component.releaseInfo.expandedVersions().size).toBe(component.releaseInfo.releases().length);
+
+    const collapseBtn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('changesCollapseAll')
+    ) as HTMLButtonElement;
+    collapseBtn.click();
+    fixture.detectChanges();
+    expect(component.releaseInfo.expandedVersions().size).toBe(0);
+  });
+
+  it('filters via the search input and clears it via the X button', () => {
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = 'Eyoyo';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.releaseInfo.searchQuery()).toBe('Eyoyo');
+
+    const clearBtn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('✕')
+    ) as HTMLButtonElement;
+    expect(clearBtn).toBeTruthy();
+    clearBtn.click();
+    expect(component.releaseInfo.searchQuery()).toBe('');
+  });
 });

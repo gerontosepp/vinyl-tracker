@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { SettingsComponent } from './settings.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
@@ -7,7 +8,7 @@ import { LanguageService } from '../../core/services/language.service';
 import { ToastService } from '../../core/services/toast.service';
 import { of, throwError } from 'rxjs';
 import { signal, NO_ERRORS_SCHEMA } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RestoreResult, RoonStatus } from '../../core/types';
 import { APP_VERSION } from '../../core/constants/release-info.data';
 
@@ -365,6 +366,225 @@ describe('SettingsComponent', () => {
       await component.confirmRestore();
 
       expect(mockApiService.restoreCollection).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('template interactions', () => {
+    const findButton = (text: string): HTMLButtonElement => {
+      const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+      const btn = buttons.find((b) => b.textContent?.includes(text));
+      expect(btn, `button containing "${text}"`).toBeTruthy();
+      return btn!;
+    };
+
+    it('switches tabs via the header buttons', () => {
+      expect(component.activeTab()).toBe('settings');
+      findButton('settings.tabChanges').click();
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('changes');
+
+      findButton('settings.tabSettings').click();
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('settings');
+    });
+
+    it('changes the language and theme via the selects', () => {
+      const setLanguage = vi.spyOn(component.languageService, 'setLanguage');
+      const setTheme = vi.spyOn(component.themeService, 'setTheme');
+
+      const langSelect = fixture.debugElement.query(By.css('select'));
+      langSelect.triggerEventHandler('ngModelChange', 'en');
+      expect(setLanguage).toHaveBeenCalledWith('en');
+
+      const themeSelect = fixture.debugElement.queryAll(By.css('select'))[1];
+      themeSelect.triggerEventHandler('ngModelChange', 'light');
+      expect(setTheme).toHaveBeenCalledWith('light');
+    });
+
+    it('updates the Discogs form fields via input events', () => {
+      const username = fixture.debugElement.query(By.css('input[name="discogsUsername"]'));
+      const token = fixture.debugElement.query(By.css('input[name="token"]'));
+      const password = fixture.debugElement.query(By.css('input[name="password"]'));
+      username.triggerEventHandler('ngModelChange', 'user');
+      token.triggerEventHandler('ngModelChange', 'tok');
+      password.triggerEventHandler('ngModelChange', 'pw');
+      expect(component.discogsUsername).toBe('user');
+      expect(component.token).toBe('tok');
+      expect(component.password).toBe('pw');
+    });
+
+    it('refuses to save connectivity without a password', async () => {
+      component.password = '';
+      const discogsForm = fixture.debugElement.queryAll(By.css('form'))[0];
+      discogsForm.triggerEventHandler('ngSubmit', {});
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockToastService.showToast).toHaveBeenCalledWith(
+        'Current password is required to encrypt your token.',
+        'error'
+      );
+      expect(mockAuthService.updateDiscogs).not.toHaveBeenCalled();
+    });
+
+    it('saves the Discogs connectivity from the form and clears the secrets', async () => {
+      component.discogsUsername = 'newuser';
+      component.token = 'secret';
+      component.password = 'pw';
+      const discogsForm = fixture.debugElement.queryAll(By.css('form'))[0];
+      discogsForm.triggerEventHandler('ngSubmit', {});
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockAuthService.updateDiscogs).toHaveBeenCalledWith('newuser', 'secret', 'pw');
+      expect(mockToastService.showToast).toHaveBeenCalledWith('Settings updated successfully!', 'success');
+      expect(component.token).toBe('');
+      expect(component.password).toBe('');
+    });
+
+    it('updates the Roon host and port via input events', () => {
+      const host = fixture.debugElement.query(By.css('input[name="roonHost"]'));
+      const port = fixture.debugElement.query(By.css('input[name="roonPort"]'));
+      host.triggerEventHandler('ngModelChange', '192.168.1.99');
+      port.triggerEventHandler('ngModelChange', 9200);
+      expect(component.roonHost).toBe('192.168.1.99');
+      expect(component.roonPort).toBe(9200);
+    });
+
+    it('selects a Roon zone and saves the Roon settings from the form', () => {
+      const zone = fixture.debugElement.query(By.css('#roonZoneId'));
+      zone.triggerEventHandler('ngModelChange', 'z2');
+      expect(component.roonZoneId).toBe('z2');
+
+      const roonForm = fixture.debugElement.queryAll(By.css('form'))[1];
+      roonForm.triggerEventHandler('ngSubmit', {});
+      expect(mockApiService.updateRoonSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ roonZoneId: 'z2', roonZoneName: 'Kitchen' })
+      );
+      expect(component.isSavingRoon()).toBe(false);
+    });
+
+    it('refreshes the Roon zones via the button', () => {
+      findButton('settings.roonRefreshZones').click();
+      expect(mockApiService.getRoonZones).toHaveBeenCalled();
+      expect(component.isLoadingZones()).toBe(false);
+    });
+
+    it('triggers a sync via the force sync button', () => {
+      findButton('settings.forceSync').click();
+      expect(mockAuthService.performSync).toHaveBeenCalled();
+    });
+
+    it('cancels the reset-listens confirmation', () => {
+      findButton('settings.resetListens').click();
+      fixture.detectChanges();
+      expect(component.showResetConfirm()).toBe(true);
+
+      findButton('settings.cancel').click();
+      fixture.detectChanges();
+      expect(component.showResetConfirm()).toBe(false);
+      expect(mockAuthService.resetAllListens).not.toHaveBeenCalled();
+    });
+
+    it('resets all listens after confirmation', async () => {
+      findButton('settings.resetListens').click();
+      fixture.detectChanges();
+      findButton('settings.delete').click();
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockAuthService.resetAllListens).toHaveBeenCalled();
+      expect(component.showResetConfirm()).toBe(false);
+    });
+
+    it('exports CSV, JSON and PDF via the buttons', async () => {
+      vi.spyOn(component as any, 'downloadBlob').mockImplementation(() => {});
+      findButton('settings.exportCsv').click();
+      findButton('settings.exportJson').click();
+      findButton('settings.exportPdf').click();
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockApiService.exportCollection).toHaveBeenCalledWith('csv');
+      expect(mockApiService.exportCollection).toHaveBeenCalledWith('json');
+      expect(mockApiService.exportCollection).toHaveBeenCalledWith('pdf');
+      expect(component.isExporting()).toBeNull();
+    });
+
+    it('cancels the restore via the dialog button', async () => {
+      await selectRestoreFile(backupFile(JSON.stringify({ format_version: 2, releases: [{ id: 1 }] })));
+      fixture.detectChanges();
+
+      findButton('settings.cancel').click();
+      fixture.detectChanges();
+      expect(component.pendingRestore()).toBeNull();
+      expect(mockApiService.restoreCollection).not.toHaveBeenCalled();
+    });
+
+    it('confirms the restore via the dialog button', async () => {
+      await selectRestoreFile(backupFile(JSON.stringify({ format_version: 2, releases: [{ id: 1 }] })));
+      fixture.detectChanges();
+
+      findButton('settings.restoreConfirm').click();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockApiService.restoreCollection).toHaveBeenCalled();
+      expect(component.pendingRestore()).toBeNull();
+    });
+
+    it('switches the scanner mode via the select', () => {
+      const scanner = fixture.debugElement.query(By.css('#settings-scannerMode'));
+      scanner.triggerEventHandler('ngModelChange', 'camera');
+      expect(component.scannerService.scannerMode()).toBe('camera');
+    });
+
+    it('toggles the sound feedback via the checkbox', () => {
+      const sound = fixture.debugElement.query(By.css('input[type="checkbox"]'));
+      const before = component.scannerService.soundFeedback();
+      sound.triggerEventHandler('change', {});
+      expect(component.scannerService.soundFeedback()).toBe(!before);
+    });
+
+    it('clears the scanned test code and plays the beep via the buttons', () => {
+      component.scannerService.processHardwareScan('075678645624');
+      fixture.detectChanges();
+
+      findButton('settings.scannerResetTest').click();
+      expect(component.scannerService.lastScannedCode()).toBeNull();
+
+      component.scannerService.processHardwareScan('075678645624');
+      fixture.detectChanges();
+      findButton('Test-Beep').click();
+    });
+
+    it('silently ignores errors when the Roon status cannot be loaded', () => {
+      mockApiService.getRoonStatus.mockReturnValue(throwError(() => new Error('offline')));
+      component.roonStatus.set(null);
+      component.loadRoonStatus();
+      expect(component.roonStatus()).toBeNull();
+    });
+
+    it('shows an error toast when the Roon zones cannot be loaded', () => {
+      mockApiService.getRoonZones.mockReturnValue(throwError(() => new Error('down')));
+      component.handleRefreshZones();
+      expect(component.isLoadingZones()).toBe(false);
+      expect(mockToastService.showToast).toHaveBeenCalledWith('Zonen konnten nicht geladen werden', 'error');
+    });
+
+    it('logs out via the button and navigates to the login page', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      findButton('nav.logout').click();
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockAuthService.logout).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+    it('downloads the exported file via a temporary anchor', () => {
+      const create = vi.fn().mockReturnValue('blob:mock');
+      const revoke = vi.fn();
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create });
+      Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revoke });
+
+      (component as any).downloadBlob(new Blob(['x']), 'vinyl.csv');
+
+      expect(create).toHaveBeenCalledWith(expect.any(Blob));
+      expect(revoke).toHaveBeenCalledWith('blob:mock');
     });
   });
 });

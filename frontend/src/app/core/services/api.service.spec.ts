@@ -235,3 +235,237 @@ describe('ApiService want-to-have', () => {
     normal.flush({ id: 1, username: 'user' });
   });
 });
+
+describe('ApiService collection, analytics and settings', () => {
+  let service: ApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(ApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('deletes a scan and resets the listening history', () => {
+    service.deleteScan(5).subscribe();
+    http.expectOne({ url: '/api/scan/5', method: 'DELETE' }).flush(null);
+
+    service.resetAllListens().subscribe();
+    const req = http.expectOne({ url: '/api/scan/all', method: 'DELETE' });
+    req.flush({ deletedCount: 12 });
+  });
+
+  it('loads recent listens, top records and top artists with date params', () => {
+    service.getRecentListens('2026-01-01', '2026-01-07').subscribe();
+    let req = http.expectOne((r) => r.url === '/api/analytics/recent');
+    expect(req.request.params.get('from')).toBe('2026-01-01');
+    expect(req.request.params.get('to')).toBe('2026-01-07');
+    req.flush([]);
+
+    service.getTopRecords('2026-01-01', '2026-01-07').subscribe();
+    req = http.expectOne((r) => r.url === '/api/analytics/top');
+    expect(req.request.params.get('from')).toBe('2026-01-01');
+    req.flush([]);
+
+    service.getTopArtists(undefined, '2026-01-07').subscribe();
+    req = http.expectOne((r) => r.url === '/api/analytics/top-artists');
+    expect(req.request.params.get('to')).toBe('2026-01-07');
+    req.flush([]);
+  });
+
+  it('loads the collection value and the genre breakdown', () => {
+    service.getCollectionValue().subscribe();
+    http.expectOne({ url: '/api/analytics/collection/value', method: 'GET' }).flush({});
+
+    service.getGenreBreakdown().subscribe();
+    http.expectOne({ url: '/api/analytics/collection/genres', method: 'GET' }).flush([]);
+  });
+
+  it('updates the condition of a record', () => {
+    service.updateRecordCondition(42, { media_condition: 'Near Mint (NM or M-)', sleeve_condition: 'Very Good Plus (VG+)' }).subscribe();
+    const req = http.expectOne({ url: '/api/records/42/condition', method: 'PATCH' });
+    expect(req.request.body).toEqual({ media_condition: 'Near Mint (NM or M-)', sleeve_condition: 'Very Good Plus (VG+)' });
+    req.flush({});
+  });
+
+  it('logs a listen for a record', () => {
+    service.logRecordListen(42).subscribe();
+    const req = http.expectOne({ url: '/api/records/42/listen', method: 'POST' });
+    expect(req.request.body).toEqual({});
+    req.flush({});
+  });
+
+  it('logs in, registers, resets the password and logs out', () => {
+    service.loginUser('user', 'pw').subscribe();
+    let req = http.expectOne({ url: '/api/users/login', method: 'POST' });
+    expect(req.request.body).toEqual({ username: 'user', password: 'pw' });
+    req.flush({ id: 1, username: 'user' });
+
+    service.registerUser('user', 'pw').subscribe();
+    req = http.expectOne({ url: '/api/users/register', method: 'POST' });
+    expect(req.request.body).toEqual({ username: 'user', password: 'pw' });
+    req.flush({});
+
+    service.resetPassword('user', 'new', 'token').subscribe();
+    req = http.expectOne({ url: '/api/users/reset-password', method: 'POST' });
+    expect(req.request.body).toEqual({ username: 'user', newPassword: 'new', discogsToken: 'token' });
+    req.flush({});
+
+    service.logoutUser().subscribe();
+    req = http.expectOne({ url: '/api/users/logout', method: 'POST' });
+    expect(req.request.body).toEqual({});
+    req.flush(null);
+  });
+
+  it('updates the Discogs settings with an optional password', () => {
+    service.updateDiscogsSettings('token', 'discogs_user', 'pw').subscribe();
+    let req = http.expectOne({ url: '/api/users/me/discogs', method: 'PUT' });
+    expect(req.request.body).toEqual({ token: 'token', discogsUsername: 'discogs_user', password: 'pw' });
+    req.flush({});
+
+    service.updateDiscogsSettings('token2', 'discogs_user').subscribe();
+    req = http.expectOne({ url: '/api/users/me/discogs', method: 'PUT' });
+    expect(req.request.body).toEqual({ token: 'token2', discogsUsername: 'discogs_user', password: undefined });
+    req.flush({});
+  });
+
+  it('builds all collection query params and forces a sync', () => {
+    service
+      .getCollection(2, 40, 1, 'year', 'desc', 'Beatles', 'vinyl', ['Jazz', 'Rock'], '1970-1972', '2025-01-01', true, {
+        storage_unit: '3',
+        compartment: 2,
+        source: 'manual',
+      })
+      .subscribe();
+    const req = http.expectOne((r) => r.url === '/api/collection');
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('per_page')).toBe('40');
+    expect(req.request.params.get('min_plays')).toBe('1');
+    expect(req.request.params.get('sort')).toBe('year');
+    expect(req.request.params.get('sort_order')).toBe('desc');
+    expect(req.request.params.get('search')).toBe('Beatles');
+    expect(req.request.params.get('category')).toBe('vinyl');
+    expect(req.request.params.getAll('genres')).toEqual(['Jazz', 'Rock']);
+    expect(req.request.params.get('years')).toBe('1970-1972');
+    expect(req.request.params.get('not_played_since')).toBe('2025-01-01');
+    expect(req.request.params.get('unplayed_only')).toBe('true');
+    expect(req.request.params.get('storage_unit')).toBe('3');
+    expect(req.request.params.get('compartment')).toBe('2');
+    expect(req.request.params.get('source')).toBe('manual');
+    req.flush({ releases: [], pagination: {} });
+
+    service.forceSyncCollection().subscribe();
+    http.expectOne({ url: '/api/collection/sync', method: 'POST' }).flush({ added: 1, removed: 0 });
+  });
+
+  it('removes a release, prints, exports and restores the collection', () => {
+    service.removeReleaseFromCollection(42, 7).subscribe();
+    let req = http.expectOne((r) => r.url === '/api/collection/releases/42' && r.method === 'DELETE');
+    expect(req.request.params.get('instanceId')).toBe('7');
+    req.flush(null);
+
+    service.removeReleaseFromCollection(42).subscribe();
+    req = http.expectOne((r) => r.url === '/api/collection/releases/42' && r.method === 'DELETE');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(null);
+
+    service.print({ template: 'scan-list', scope: { type: 'all' }, options: { language: 'de' } }).subscribe();
+    const print = http.expectOne({ url: '/api/print', method: 'POST' });
+    expect(print.request.responseType).toBe('blob');
+    print.flush(new Blob(['pdf']));
+
+    service.exportCollection('pdf', { search: 'Beatles', category: 'vinyl', genres: ['Jazz'], sort: 'year' }).subscribe();
+    const exportReq = http.expectOne((r) => r.url === '/api/collection/export');
+    expect(exportReq.request.responseType).toBe('blob');
+    expect(exportReq.request.params.get('format')).toBe('pdf');
+    expect(exportReq.request.params.get('search')).toBe('Beatles');
+    expect(exportReq.request.params.getAll('genres')).toEqual(['Jazz']);
+    exportReq.flush(new Blob(['csv']));
+
+    service.restoreCollection({ releases: [] }).subscribe();
+    const restore = http.expectOne({ url: '/api/collection/restore', method: 'POST' });
+    expect(restore.request.body).toEqual({ releases: [] });
+    restore.flush({ format_version: 2, records_total: 0, records_added: 0, records_updated: 0, listens_added: 0, listens_skipped: 0, listen_history_included: true });
+  });
+
+  it('manages storage types, units, layout and redistribution', () => {
+    service.getStorageTypes().subscribe();
+    http.expectOne({ url: '/api/storage/types', method: 'GET' }).flush([]);
+
+    service.createStorageType({ name: 'Kallax', media: 'vinyl', rows: 2, columns: 2, capacity: 70 }).subscribe();
+    http.expectOne({ url: '/api/storage/types', method: 'POST' }).flush({ types: [] });
+
+    service.updateStorageType(1, { name: 'Kallax 2x2', media: 'vinyl', rows: 2, columns: 2, capacity: 70 }).subscribe();
+    http.expectOne({ url: '/api/storage/types/1', method: 'PUT' }).flush({ types: [] });
+
+    service.deleteStorageType(1).subscribe();
+    http.expectOne({ url: '/api/storage/types/1', method: 'DELETE' }).flush({ types: [] });
+
+    service.getStorageUnits().subscribe();
+    http.expectOne({ url: '/api/storage/units', method: 'GET' }).flush([]);
+
+    service.createStorageUnit('Kallax-1', 1).subscribe();
+    let req = http.expectOne({ url: '/api/storage/units', method: 'POST' });
+    expect(req.request.body).toEqual({ name: 'Kallax-1', typeId: 1 });
+    req.flush({ units: [] });
+
+    service.updateStorageUnit(1, 'Wohnzimmer', 1).subscribe();
+    req = http.expectOne({ url: '/api/storage/units/1', method: 'PUT' });
+    expect(req.request.body).toEqual({ name: 'Wohnzimmer', typeId: 1 });
+    req.flush({ units: [] });
+
+    service.deleteStorageUnit(1).subscribe();
+    http.expectOne({ url: '/api/storage/units/1', method: 'DELETE' }).flush({ units: [] });
+
+    service.reorderStorageUnits('vinyl', [2, 1]).subscribe();
+    req = http.expectOne({ url: '/api/storage/units/order', method: 'PUT' });
+    expect(req.request.body).toEqual({ media: 'vinyl', unitIds: [2, 1] });
+    req.flush({ units: [] });
+
+    service.getStorageLayout().subscribe();
+    http.expectOne({ url: '/api/storage/layout', method: 'GET' }).flush({ media: [] });
+
+    service.previewRedistribution('vinyl').subscribe();
+    req = http.expectOne((r) => r.url === '/api/storage/redistribute/preview');
+    expect(req.request.params.get('media')).toBe('vinyl');
+    req.flush({ media: 'vinyl', movedCount: 0 });
+
+    service.redistribute('vinyl').subscribe();
+    req = http.expectOne({ url: '/api/storage/redistribute', method: 'POST' });
+    expect(req.request.body).toEqual({ media: 'vinyl' });
+    req.flush({ media: [] });
+
+    service.getStorageSequence('vinyl').subscribe();
+    req = http.expectOne((r) => r.url === '/api/storage/sequence');
+    expect(req.request.params.get('media')).toBe('vinyl');
+    req.flush({ media: 'vinyl', items: [] });
+  });
+
+  it('reads and updates the Roon integration', () => {
+    service.getRoonStatus().subscribe();
+    http.expectOne({ url: '/api/roon/status', method: 'GET' }).flush({});
+
+    service.getRoonZones().subscribe();
+    http.expectOne({ url: '/api/roon/zones', method: 'GET' }).flush([]);
+
+    service.updateRoonSettings({ roonHost: '192.168.1.50', roonPort: 9330, roonZoneId: 'z1' }).subscribe();
+    const req = http.expectOne({ url: '/api/roon/settings', method: 'POST' });
+    expect(req.request.body).toEqual({ roonHost: '192.168.1.50', roonPort: 9330, roonZoneId: 'z1' });
+    req.flush({});
+
+    service.playOnRoon({ artist: 'The Beatles', title: 'Abbey Road', zoneId: 'z1' }).subscribe();
+    const play = http.expectOne({ url: '/api/roon/play', method: 'POST' });
+    expect(play.request.body).toEqual({ artist: 'The Beatles', title: 'Abbey Road', zoneId: 'z1' });
+    play.flush({ success: true, message: 'ok' });
+  });
+
+  it('proxies only real Discogs image URLs', () => {
+    expect(service.getProxiedImageUrl('https://i.discogs.com/abc.jpg')).toBe(
+      '/api/proxy/image?url=https%3A%2F%2Fi.discogs.com%2Fabc.jpg'
+    );
+    expect(service.getProxiedImageUrl('https://example.com/abc.jpg')).toBe('https://example.com/abc.jpg');
+    expect(service.getProxiedImageUrl('')).toBe('');
+  });
+});

@@ -98,12 +98,11 @@ describe('BottomNavComponent', () => {
     expect(ui.moreOpen()).toBe(false);
   });
 
-  it('closes the sheet when the backdrop is clicked', () => {
+  it('closes the sheet on Escape', () => {
     ui.toggleMore();
     fixture.detectChanges();
 
-    const backdrop: HTMLElement = fixture.nativeElement.querySelector('.fixed.inset-0');
-    backdrop.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
 
     expect(ui.moreOpen()).toBe(false);

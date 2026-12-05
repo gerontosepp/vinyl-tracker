@@ -113,14 +113,14 @@ const optional = (value: string): string | null => value.trim() || null;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
   template: `
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" (click)="close()">
+    <!-- Decorative overlay: the form closes via the X button, Cancel or Escape. -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" aria-hidden="true">
       <div
         class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-600 p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto animate-fade-in"
         role="dialog"
         aria-modal="true"
         aria-labelledby="manual-record-title"
         data-testid="manual-record-form"
-        (click)="$event.stopPropagation()"
       >
         <div class="flex items-center justify-between mb-4">
           <h3 id="manual-record-title" class="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">

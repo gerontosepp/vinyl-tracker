@@ -591,13 +591,11 @@ describe('CollectionToolbarComponent', () => {
       expect(component.isFilterPopoverOpen()).toBe(false);
     });
 
-    it('closes the popover via the invisible overlay click', () => {
+    it('closes the popover on Escape', () => {
       open();
       expect(component.isFilterPopoverOpen()).toBe(true);
 
-      const overlay = popover()!.previousElementSibling as HTMLElement;
-      expect(overlay).toBeTruthy();
-      overlay.click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       fixture.detectChanges();
       expect(component.isFilterPopoverOpen()).toBe(false);
     });

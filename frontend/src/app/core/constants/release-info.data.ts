@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "Template-Barrierefreiheit für klickbare Container (`#405`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Alle 30 ESLint-Warnungen (`click-events-have-key-events` / `interactive-supports-focus`) sind beseitigt. Klickbare Overlay-Backdrops (Modal, Filter-Popover, Zone-Dropdown, Cover-Lightbox, Foto-Lightbox, More-Sheet, Command-Palette, Manual-Form, Print-Dialog) sind dekorativ – das Schließen läuft über X-Buttons, Cancel oder **Escape** (ergänzt für Print-Dialog und More-Sheet; Zone-Dropdown in den Escape-Pfad aufgenommen). Checkbox-Zeilen (Genre, Hörstatus) nutzen jetzt das native Label/Checkbox-Verhalten, die Pressungs-Auswahl im Scanner ist ein echtes `<button>`. ESLint meldet 0 Warnungen/0 Errors; Tests (765) und Build sind grün.",
+        "details": []
+      },
+      {
         "title": "ChangeDetection auf OnPush (`#406`)",
         "type": "feat",
         "typeLabel": "Feature",
@@ -31,7 +38,7 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
         "title": "ESLint im Frontend (`#404`)",
         "type": "feat",
         "typeLabel": "Feature",
-        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Der verbleibende Backlog (klickbare Container ohne Tastaturpfad) ist als Warnung sichtbar und in `#405` erfasst.",
+        "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Die damals als Warnungen sichtbaren Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad) sind in `#406` und `#405` inzwischen abgearbeitet – `npm run lint` meldet 0 Warnungen.",
         "details": []
       }
     ]

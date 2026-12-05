@@ -231,10 +231,12 @@ export class RecordDetailModalComponent implements OnInit {
     this.onPlayOnRoon();
   }
 
-  /** Escape closes the delete confirmation first, then the modal. */
+  /** Escape closes the zone dropdown, then the delete confirmation, then the modal. */
   onEscape(): void {
     if (!this.record()) return;
-    if (this.showCover()) {
+    if (this.isZoneDropdownOpen()) {
+      this.closeZoneDropdown();
+    } else if (this.showCover()) {
       this.showCover.set(false);
     } else if (this.showDeleteConfirm()) {
       this.cancelDelete();

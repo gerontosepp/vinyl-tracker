@@ -1,11 +1,11 @@
 @if (record()) {
+  <!-- Decorative overlay: the modal closes via the X button or Escape. -->
   <div
     class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
-    (click)="closeModal.emit()"
+    aria-hidden="true"
   >
     <div
       class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
-      (click)="$event.stopPropagation()"
     >
       <!-- Modal Header -->
       <div
@@ -125,7 +125,8 @@
                 }
 
                 @if (isZoneDropdownOpen()) {
-                  <div class="fixed inset-0 z-30" (click)="closeZoneDropdown()"></div>
+                  <!-- Decorative overlay: the dropdown closes via Escape or by choosing a zone. -->
+                  <div class="fixed inset-0 z-30" aria-hidden="true"></div>
                   <div
                     class="absolute right-0 sm:left-0 top-full mt-1.5 w-60 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 z-40 p-2 flex flex-col gap-1 animate-in fade-in slide-in-from-top-2 duration-150"
                   >
@@ -771,11 +772,11 @@
   </div>
 
   @if (showCover() && coverSrc(); as src) {
-    <!-- Cover in full resolution -->
+    <!-- Cover in full resolution: closes via Escape. -->
     <div
       class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/90 animate-fade-in cursor-zoom-out"
       data-testid="cover-lightbox"
-      (click)="showCover.set(false)"
+      aria-hidden="true"
     >
       <img
         [src]="apiService.getProxiedImageUrl(src)"

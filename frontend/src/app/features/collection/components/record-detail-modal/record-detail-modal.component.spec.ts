@@ -498,7 +498,7 @@ describe('RecordDetailModalComponent', () => {
       expect(component.coverSrc()).toBe('list.jpg');
     });
 
-    it('opens the full cover on click and closes it on click', () => {
+    it('opens the full cover on click and closes it on Escape', () => {
       show({ cover_url: 'full.jpg' });
       expect(q('cover-lightbox')).toBeNull();
 
@@ -506,7 +506,7 @@ describe('RecordDetailModalComponent', () => {
       fixture.detectChanges();
       expect(q('cover-lightbox')!.querySelector('img')!.getAttribute('src')).toBe('full.jpg');
 
-      q('cover-lightbox')!.click();
+      component.onEscape();
       fixture.detectChanges();
       expect(q('cover-lightbox')).toBeNull();
     });

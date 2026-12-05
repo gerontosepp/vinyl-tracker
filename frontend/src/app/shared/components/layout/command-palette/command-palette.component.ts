@@ -43,9 +43,10 @@ const MAX_RESULTS = 12;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ui.paletteOpen()) {
+      <!-- Decorative overlay: the palette closes via Escape (input) or a chosen entry. -->
       <div
         class="fixed inset-0 z-[60] flex items-start justify-center bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm p-4 pt-[12vh]"
-        (click)="closeOnBackdrop($event)"
+        aria-hidden="true"
       >
         <div
           class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 shadow-2xl flex flex-col"
@@ -221,12 +222,6 @@ export class CommandPaletteComponent {
         if (entry) this.choose(entry);
         return;
       }
-    }
-  }
-
-  closeOnBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.ui.closePalette();
     }
   }
 

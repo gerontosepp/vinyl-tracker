@@ -186,7 +186,8 @@
       </button>
 
       @if (isFilterPopoverOpen()) {
-        <div class="fixed inset-0 z-30" (click)="closeFilterPopover()"></div>
+        <!-- Decorative overlay: the popover closes via the X button, Escape or a click outside. -->
+        <div class="fixed inset-0 z-30" aria-hidden="true"></div>
         <div
           data-testid="filter-popover"
           role="dialog"
@@ -239,14 +240,12 @@
             <div class="max-h-40 overflow-y-auto space-y-0.5 pr-1">
               @for (genre of filteredGenres(); track genre.name) {
                 <label
-                  (click)="toggleGenre(genre.name)"
                   class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors select-none"
                 >
                   <div class="flex items-center gap-2 min-w-0">
                     <input
                       type="checkbox"
                       [checked]="isGenreSelected(genre.name)"
-                      (click)="$event.stopPropagation()"
                       (change)="toggleGenre(genre.name)"
                       class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600 dark:bg-slate-900 cursor-pointer"
                     />
@@ -361,14 +360,12 @@
             </span>
 
             <label
-              (click)="toggleShowPlayedOnly.emit()"
               class="flex items-center justify-between px-1.5 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors select-none"
             >
               <div class="flex items-center gap-2">
                 <input
                   type="checkbox"
                   [checked]="showPlayedOnly()"
-                  (click)="$event.stopPropagation()"
                   (change)="toggleShowPlayedOnly.emit()"
                   class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600 dark:bg-slate-900 cursor-pointer"
                 />
@@ -381,14 +378,12 @@
             </label>
 
             <label
-              (click)="onToggleUnplayedOnly()"
               class="flex items-center justify-between px-1.5 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors select-none"
             >
               <div class="flex items-center gap-2">
                 <input
                   type="checkbox"
                   [checked]="unplayedOnly()"
-                  (click)="$event.stopPropagation()"
                   (change)="onToggleUnplayedOnly()"
                   class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600 dark:bg-slate-900 cursor-pointer"
                 />

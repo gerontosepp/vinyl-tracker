@@ -204,10 +204,11 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
                 </p>
                 <div class="space-y-2 mb-4 max-h-48 overflow-y-auto pr-1">
                   @for (match of result.discogsMatches; track match.id) {
-                    <div
+                    <button
+                      type="button"
                       (click)="selectedMatchId.set(match.id)"
                       [class]="
-                        'p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-center gap-3 ' +
+                        'w-full p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-center gap-3 ' +
                         (selectedMatchId() === match.id
                           ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-900/30 ring-1 ring-indigo-500'
                           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600')
@@ -229,7 +230,7 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
                           </span>
                         }
                       </div>
-                    </div>
+                    </button>
                   }
                 </div>
               }

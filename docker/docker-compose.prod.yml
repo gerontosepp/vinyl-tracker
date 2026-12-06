@@ -53,7 +53,7 @@ services:
     container_name: vinyl-frontend-prod
     restart: always
     ports:
-      - "80:80"
+      - "8082:80"
     depends_on:
       - backend
 

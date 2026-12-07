@@ -1,5 +1,6 @@
 import { Component, AfterViewInit, OnDestroy, inject, signal, effect, output, ChangeDetectionStrategy } from '@angular/core';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { AuthService } from '../../../core/services/auth.service';
@@ -8,6 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { WantToHaveService } from '../../../core/services/want-to-have.service';
 import { ScannerService } from '../../../core/services/scanner.service';
 import { TranslatePipe } from '../../../core/pipes/translate.pipe';
+import { getErrorMessage } from '../../../core/utils/error';
 import { ScanResult, DiscogsMatch, SyncResult, StoragePlacement } from '../../../core/types';
 import { StoragePlacementComponent } from '../storage-placement/storage-placement.component';
 import { LabelPhotoCaptureComponent } from '../label-photo-capture/label-photo-capture.component';
@@ -27,7 +29,7 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
     HelpLinkComponent,
     ManualRecordFormComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-center p-4 h-full">
       <h2 class="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100 flex items-center gap-1">
@@ -91,7 +93,10 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
 
         <!-- Manual Barcode Input Section on Scan Page -->
         <div class="w-full max-w-md mt-6 pt-5 border-t border-gray-200 dark:border-gray-700/80">
-          <label class="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">
+          <label
+            for="manual-scan-input"
+            class="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2"
+          >
             Oder Barcode-Nummer manuell eingeben:
           </label>
           <div class="flex gap-2">
@@ -102,6 +107,7 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
                 </svg>
               </span>
               <input
+                id="manual-scan-input"
                 type="text"
                 [ngModel]="manualQuery()"
                 (ngModelChange)="manualQuery.set($event)"
@@ -198,10 +204,11 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
                 </p>
                 <div class="space-y-2 mb-4 max-h-48 overflow-y-auto pr-1">
                   @for (match of result.discogsMatches; track match.id) {
-                    <div
+                    <button
+                      type="button"
                       (click)="selectedMatchId.set(match.id)"
                       [class]="
-                        'p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-center gap-3 ' +
+                        'w-full p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-center gap-3 ' +
                         (selectedMatchId() === match.id
                           ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-900/30 ring-1 ring-indigo-500'
                           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600')
@@ -223,7 +230,7 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
                           </span>
                         }
                       </div>
-                    </div>
+                    </button>
                   }
                 </div>
               }
@@ -323,11 +330,15 @@ import { ManualRecordFormComponent, ManualRecordPrefill } from '../manual-record
 
             <!-- Manual barcode / title fallback search -->
             <div class="mt-4 pt-3 border-t border-red-200 dark:border-red-800/60 text-left">
-              <label class="block text-xs font-semibold text-red-900 dark:text-red-200 mb-1.5">
+              <label
+                for="manual-scan-fallback-input"
+                class="block text-xs font-semibold text-red-900 dark:text-red-200 mb-1.5"
+              >
                 Code korrigieren oder Album manuell suchen:
               </label>
               <div class="flex gap-2">
                 <input
+                  id="manual-scan-fallback-input"
                   type="text"
                   [ngModel]="manualQuery()"
                   (ngModelChange)="manualQuery.set($event)"
@@ -400,7 +411,7 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
   private readonly lastCode = signal<string>('');
 
   private scanner: Html5QrcodeScanner | null = null;
-  private timerId: any = null;
+  private timerId: ReturnType<typeof setTimeout> | null = null;
   private resultResetTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -460,12 +471,11 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
     try {
       scannerInstance.render(
         async (result) => {
-          console.log('Scanned:', result);
           this.cleanupScanner();
           this.isScanning.set(false);
           await this.executeBarcodeScan(result);
         },
-        (_error) => {
+        () => {
           // Scanning...
         }
       );
@@ -494,8 +504,8 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
         this.apiService.scanBarcode(normalizedCode, identify)
       );
       this.handleScanResponse(apiResult, identify);
-    } catch (error: any) {
-      const errorResult = error?.error;
+    } catch (error) {
+      const errorResult = error instanceof HttpErrorResponse ? error.error : null;
       if (
         errorResult &&
         typeof errorResult === 'object' &&
@@ -503,9 +513,10 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
       ) {
         this.handleScanResponse(errorResult, identify);
       } else {
-        const msg =
-          errorResult?.message || error?.message || 'Netzwerkfehler oder Serverfehler';
-        this.scanResult.set({ success: false, message: msg });
+        this.scanResult.set({
+          success: false,
+          message: getErrorMessage(error, 'Netzwerkfehler oder Serverfehler'),
+        });
       }
     } finally {
       this.isSearchingManual.set(false);
@@ -555,7 +566,7 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
     if (this.scanner) {
       try {
         this.scanner.clear();
-      } catch (err) {
+      } catch {
         // ignore errors
       }
       this.scanner = null;
@@ -597,12 +608,8 @@ export class BarcodeScannerComponent implements AfterViewInit, OnDestroy {
         'success'
       );
       this.scannerService.notifyScanLogged();
-    } catch (err: any) {
-      const msg =
-        err?.error?.message ||
-        err?.error?.detail ||
-        err?.message ||
-        'Fehler beim Hinzufügen zu Discogs.';
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Fehler beim Hinzufügen zu Discogs.');
       this.addErrorMessage.set(msg);
       this.toastService.showToast(msg, 'error');
     } finally {

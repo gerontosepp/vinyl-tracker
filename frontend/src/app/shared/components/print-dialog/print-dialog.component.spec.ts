@@ -180,18 +180,18 @@ describe('PrintDialogComponent', () => {
     expect(component.isPrinting()).toBe(false);
   });
 
-  it('closes on cancel and backdrop click but not while printing', async () => {
+  it('closes on cancel and Escape but not while printing', async () => {
     await setup();
 
     component.isPrinting.set(true);
-    component.close();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closedSpy).not.toHaveBeenCalled();
 
     component.isPrinting.set(false);
     fixture.nativeElement.querySelector('[data-testid="print-dialog"]').click();
     expect(closedSpy).not.toHaveBeenCalled();
 
-    fixture.nativeElement.firstElementChild.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closedSpy).toHaveBeenCalledTimes(1);
   });
 

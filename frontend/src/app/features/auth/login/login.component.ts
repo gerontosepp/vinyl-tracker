@@ -3,12 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { APP_VERSION } from '../../../core/constants/release-info.data';
+import { getErrorStatus } from '../../../core/utils/error';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="flex flex-col items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4 transition-colors"
@@ -44,10 +45,11 @@ import { APP_VERSION } from '../../../core/constants/release-info.data';
 
         <form (ngSubmit)="handleSubmit()" #loginForm="ngForm" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label for="login-username" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Username
             </label>
             <input
+              id="login-username"
               type="text"
               name="username"
               [(ngModel)]="username"
@@ -57,10 +59,11 @@ import { APP_VERSION } from '../../../core/constants/release-info.data';
             />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label for="login-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Password
             </label>
             <input
+              id="login-password"
               type="password"
               name="password"
               [(ngModel)]="password"
@@ -107,8 +110,8 @@ export class LoginComponent {
     try {
       await this.authService.login(this.username, this.password);
       this.router.navigate(['/']);
-    } catch (err: any) {
-      if (err?.status === 429) {
+    } catch (err) {
+      if (getErrorStatus(err) === 429) {
         this.error.set('Too many attempts. Please wait a minute and try again.');
       } else {
         this.error.set('Login failed. Please check your username/password.');

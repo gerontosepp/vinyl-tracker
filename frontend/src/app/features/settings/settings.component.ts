@@ -45,7 +45,7 @@ interface PendingRestore {
     AiProviderSettingsComponent,
     TooltipDirective,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-layout>
       <div class="max-w-6xl mx-auto space-y-6">
@@ -204,11 +204,12 @@ interface PendingRestore {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label
+                      for="discogsUsername"
                       class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
                     >
                       {{ 'settings.username' | translate }}
                     </label>
-                    <input
+                    <input id="discogsUsername"
                       type="text"
                       name="discogsUsername"
                       [(ngModel)]="discogsUsername"
@@ -217,11 +218,12 @@ interface PendingRestore {
                   </div>
                   <div>
                     <label
+                      for="token"
                       class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
                     >
                       {{ 'settings.newToken' | translate }}
                     </label>
-                    <input
+                    <input id="token"
                       type="password"
                       name="token"
                       [(ngModel)]="token"
@@ -233,11 +235,12 @@ interface PendingRestore {
 
                 <div class="mt-4">
                   <label
+                    for="password"
                     class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
                   >
                     {{ 'settings.currentPassword' | translate }}
                   </label>
-                  <input
+                  <input id="password"
                     type="password"
                     name="password"
                     [(ngModel)]="password"
@@ -309,10 +312,13 @@ interface PendingRestore {
               <form (ngSubmit)="handleSaveRoon()" #roonForm="ngForm" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div class="md:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                    <label
+                      for="roonHost"
+                      class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
+                    >
                       {{ 'settings.roonHost' | translate }}
                     </label>
-                    <input
+                    <input id="roonHost"
                       type="text"
                       name="roonHost"
                       [(ngModel)]="roonHost"
@@ -321,10 +327,13 @@ interface PendingRestore {
                     />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                    <label
+                      for="roonPort"
+                      class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
+                    >
                       {{ 'settings.roonPort' | translate }}
                     </label>
-                    <input
+                    <input id="roonPort"
                       type="number"
                       name="roonPort"
                       [(ngModel)]="roonPort"
@@ -337,7 +346,10 @@ interface PendingRestore {
 
                 <div>
                   <div class="flex items-center justify-between mb-2">
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    <label
+                      for="roonZoneId"
+                      class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider"
+                    >
                       {{ 'settings.roonZone' | translate }}
                     </label>
                     <button
@@ -349,7 +361,7 @@ interface PendingRestore {
                       {{ (isLoadingZones() ? '...' : ('settings.roonRefreshZones' | translate)) }}
                     </button>
                   </div>
-                  <select
+                  <select id="roonZoneId"
                     name="roonZoneId"
                     [(ngModel)]="roonZoneId"
                     class="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2.5 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all cursor-pointer"
@@ -514,10 +526,13 @@ interface PendingRestore {
 
               <!-- Scanner Mode Selection -->
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                <label
+                  for="settings-scannerMode"
+                  class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2"
+                >
                   {{ 'settings.scannerMode' | translate }}
                 </label>
-                <select
+                <select id="settings-scannerMode"
                   [ngModel]="scannerService.scannerMode()"
                   (ngModelChange)="scannerService.setScannerMode($event)"
                   class="w-full border border-slate-200 dark:border-slate-600 rounded-xl py-2.5 px-4 bg-slate-50 dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 shadow-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all cursor-pointer"
@@ -848,7 +863,7 @@ export class SettingsComponent {
       this.toastService.showToast('Settings updated successfully!', 'success');
       this.token = '';
       this.password = '';
-    } catch (err) {
+    } catch {
       this.toastService.showToast('Failed to update settings. Check your password.', 'error');
     }
   }
@@ -861,7 +876,7 @@ export class SettingsComponent {
     this.showResetConfirm.set(false);
     try {
       await this.authService.resetAllListens();
-    } catch (err) {
+    } catch {
       // Handled in AuthService
     }
   }

@@ -48,7 +48,7 @@ export const ROON_LAST_ZONE_KEY = 'vinyl_last_roon_zone_id';
     LucideChevronDown,
     LucidePencil,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './record-detail-modal.component.html',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
@@ -70,7 +70,7 @@ export class RecordDetailModalComponent implements OnInit {
    */
   readonly mode = input<'collection' | 'wantToHave'>('collection');
 
-  readonly close = output<void>();
+  readonly closeModal = output<void>();
   readonly listenLogged = output<RecordDetailDto>();
   readonly conditionUpdated = output<RecordDetailDto>();
   readonly sortKeyUpdated = output<RecordDetailDto>();
@@ -231,15 +231,17 @@ export class RecordDetailModalComponent implements OnInit {
     this.onPlayOnRoon();
   }
 
-  /** Escape closes the delete confirmation first, then the modal. */
+  /** Escape closes the zone dropdown, then the delete confirmation, then the modal. */
   onEscape(): void {
     if (!this.record()) return;
-    if (this.showCover()) {
+    if (this.isZoneDropdownOpen()) {
+      this.closeZoneDropdown();
+    } else if (this.showCover()) {
       this.showCover.set(false);
     } else if (this.showDeleteConfirm()) {
       this.cancelDelete();
     } else {
-      this.close.emit();
+      this.closeModal.emit();
     }
   }
 

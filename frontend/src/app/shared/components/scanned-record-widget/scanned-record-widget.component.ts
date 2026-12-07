@@ -26,7 +26,7 @@ const TICK_MS = 100;
   selector: 'app-scanned-record-widget',
   standalone: true,
   imports: [TranslatePipe, LucideX],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!scannerService.showScanner() && scannerService.nowPlaying(); as record) {
       <aside

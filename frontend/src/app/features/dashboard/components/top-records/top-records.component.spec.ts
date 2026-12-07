@@ -198,4 +198,22 @@ describe('TopRecordsComponent', () => {
       warn.mockRestore();
     }
   });
+
+  it('shows and hides all rows via the toggle button', () => {
+    const withIds = mockRecords.map((r, i) => ({ ...r, discogsId: 1000 + i }));
+    fixture.componentRef.setInput('data', withIds);
+    fixture.detectChanges();
+    expect(component.showAll()).toBe(false);
+
+    const toggle = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (b) => b.textContent?.toLowerCase().includes('mehr') || b.textContent?.toLowerCase().includes('show more')
+    ) as HTMLButtonElement;
+    expect(toggle).toBeTruthy();
+    toggle.click();
+    fixture.detectChanges();
+    expect(component.showAll()).toBe(true);
+
+    const rows = fixture.nativeElement.querySelectorAll('[data-testid="top-record-open"]');
+    expect(rows.length).toBe(7);
+  });
 });

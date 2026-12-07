@@ -27,7 +27,7 @@ interface SortShelf {
   selector: 'app-sort-mode',
   standalone: true,
   imports: [FormsModule, TranslatePipe, HelpLinkComponent, TooltipDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="min-h-dvh flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"

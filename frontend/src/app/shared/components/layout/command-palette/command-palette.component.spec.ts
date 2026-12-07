@@ -146,14 +146,13 @@ describe('CommandPaletteComponent', () => {
     language.setLanguage(initial);
   });
 
-  it('closes when the backdrop is clicked, but not when the dialog is clicked', () => {
-    const backdrop: HTMLElement = fixture.nativeElement.querySelector('[role="dialog"]')
-      .parentElement as HTMLElement;
+  it('closes on Escape, but not when the dialog is clicked', () => {
+    const dialog: HTMLElement = fixture.nativeElement.querySelector('[role="dialog"]');
 
-    fixture.nativeElement.querySelector('[role="dialog"]').click();
+    dialog.click();
     expect(ui.closePalette).not.toHaveBeenCalled();
 
-    backdrop.click();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(ui.closePalette).toHaveBeenCalled();
   });
 });

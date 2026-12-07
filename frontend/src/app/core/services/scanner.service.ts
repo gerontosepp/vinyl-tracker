@@ -1,10 +1,15 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, NavigationStart } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { LanguageService } from './language.service';
 import { ToastService } from './toast.service';
 import { ApiService } from './api.service';
+import { getErrorMessage } from '../utils/error';
 import { ScanResult, TrackedRecord } from '../types';
+
+/** Safari/ältere WebKit-Versionen stellen `AudioContext` nur mit `webkit`-Präfix bereit. */
+type WebkitAudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
 export type ScannerMode = 'hardware' | 'camera' | 'hybrid';
 
@@ -64,7 +69,7 @@ export class ScannerService {
 
   // Keyboard wedge buffer for HID scanner
   private keyBuffer: { char: string; time: number }[] = [];
-  private bufferTimeoutId: any = null;
+  private bufferTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private isListenerAttached = false;
   /** Bumped for every new scan so a slower, older background response cannot win. */
   private scanRequestId = 0;
@@ -379,9 +384,10 @@ export class ScannerService {
       const result = await firstValueFrom(this.apiService.scanBarcode(code, identify));
       if (requestId !== this.scanRequestId) return;
       this.handleBackgroundResult(result, identify, code);
-    } catch (error: any) {
+    } catch (error) {
       if (requestId !== this.scanRequestId) return;
-      const errorResult = error?.error;
+      // Das Backend liefert bei fehlgeschlagenen Scans teils eine vollständige ScanResult-Payload.
+      const errorResult = error instanceof HttpErrorResponse ? error.error : null;
       if (
         errorResult &&
         typeof errorResult === 'object' &&
@@ -389,8 +395,7 @@ export class ScannerService {
       ) {
         this.handleBackgroundResult(errorResult as ScanResult, identify, code);
       } else {
-        const message = errorResult?.message || error?.message || 'Netzwerkfehler oder Serverfehler';
-        this.toastService.showToast(message, 'error');
+        this.toastService.showToast(getErrorMessage(error, 'Netzwerkfehler oder Serverfehler'), 'error');
       }
     }
   }
@@ -429,7 +434,7 @@ export class ScannerService {
   playBeep(): void {
     if (!this.soundFeedback() || typeof window === 'undefined') return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = window.AudioContext ?? (window as WebkitAudioWindow).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();

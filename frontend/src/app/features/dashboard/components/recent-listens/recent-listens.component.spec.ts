@@ -77,8 +77,6 @@ describe('RecentListensComponent', () => {
     expect(compiled.textContent).toContain('Abbey Road');
     expect(compiled.textContent).toContain('The Beatles');
 
-    // Verify redundant scanned badge does NOT exist in DOM
-    const badge = compiled.querySelector('.opacity-0.group-hover\\:opacity-100');
     // Delete button has opacity-0 group-hover:opacity-100, but no text "Gescannt" / "Scanned"
     expect(compiled.textContent).not.toContain('Gescannt:');
     expect(compiled.textContent).not.toContain('Scanned:');

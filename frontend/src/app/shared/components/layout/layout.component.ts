@@ -25,7 +25,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
     LucideScanLine,
     TranslatePipe,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKeydown($event)',
   },

@@ -52,12 +52,12 @@ const CONFIDENCE_CLASSES: Record<LabelMatchConfidence, string> = {
           <img [src]="src" [alt]="'labelInbox.photoAlt' | translate: { date: taken }" class="w-full h-full object-cover" />
         </button>
         @if (expanded()) {
+          <!-- Fullsize view: closes via Escape. -->
           <div
             class="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
             role="dialog"
             aria-modal="true"
             [attr.aria-label]="'labelInbox.photoAlt' | translate: { date: taken }"
-            (click)="expanded.set(false)"
             data-testid="label-photo-fullsize"
           >
             <img [src]="src" alt="" class="max-w-full max-h-full object-contain" />

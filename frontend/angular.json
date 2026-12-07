@@ -94,14 +94,7 @@
               "lines": 80
             },
             "coverageExclude": [
-              "src/app/features/**/*",
-              "src/app/core/services/api.service.ts",
-              "src/app/core/services/auth.service.ts",
-              "src/app/core/guards/**/*",
-              "src/app/shared/components/barcode-scanner/**/*",
-              "src/app/shared/components/layout/bottom-nav/**/*",
-              "src/app/shared/components/layout/sidebar/**/*",
-              "src/app/shared/components/layout/top-menu-bar/**/*"
+              "src/app/shared/components/barcode-scanner/**/*"
             ]
           }
         }

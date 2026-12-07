@@ -21,7 +21,7 @@ import { NavIconComponent } from '../nav-icon/nav-icon.component';
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside
       class="hidden md:flex flex-col fixed left-0 top-16 bottom-0 z-20 py-4 overflow-hidden border-r border-slate-200/50 dark:border-slate-700 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl shadow-[4px_0_24px_-12px_rgba(0,0,0,0.05)] transition-[width] duration-200"

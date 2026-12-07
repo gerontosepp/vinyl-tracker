@@ -3,13 +3,14 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { getErrorDetail, getErrorStatus } from '../../../core/utils/error';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="flex flex-col items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4 transition-colors"
@@ -154,12 +155,13 @@ export class ForgotPasswordComponent {
       );
       this.toastService.showToast('Password reset successfully. Please sign in.', 'success');
       this.router.navigate(['/login']);
-    } catch (err: any) {
-      console.error(err);
-      if (err?.status === 429) {
+    } catch (err) {
+      const status = getErrorStatus(err);
+      const detail = getErrorDetail(err);
+      if (status === 429) {
         this.error.set('Too many attempts. Please wait a minute and try again.');
-      } else if (err?.error?.detail) {
-        this.error.set(err.error.detail);
+      } else if (detail) {
+        this.error.set(detail);
       } else {
         this.error.set('Failed to reset password. Verify username and Discogs token.');
       }

@@ -57,8 +57,8 @@ describe('ManualRecordFormComponent', () => {
   const downscale = vi.fn(async (file: Blob) => new Blob([file], { type: 'image/jpeg' }));
 
   beforeEach(() => {
-    URL.createObjectURL = vi.fn(() => 'blob:cover');
-    URL.revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:cover') });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
     toast = { showToast: vi.fn() } as unknown as MockedObject<ToastService>;
     TestBed.configureTestingModule({
       imports: [HostComponent],

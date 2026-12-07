@@ -16,7 +16,8 @@ import { NavIconComponent } from '../nav-icon/nav-icon.component';
   selector: 'app-bottom-nav',
   standalone: true,
   imports: [RouterLink, TranslatePipe, NavIconComponent, LucideLogOut],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeMoreSheet()' },
   template: `
     <nav
       class="md:hidden fixed bottom-0 left-0 right-0 z-50 flex justify-around items-center px-2 py-2 h-[80px] pb-safe bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-200/50 dark:border-slate-700 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] transition-colors"
@@ -60,16 +61,16 @@ import { NavIconComponent } from '../nav-icon/nav-icon.component';
     </nav>
 
     @if (ui.moreOpen()) {
+      <!-- Decorative overlay: the sheet closes via Escape, a nav item or logout. -->
       <div
         class="md:hidden fixed inset-0 z-[55] bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm"
-        (click)="ui.closeMore()"
+        aria-hidden="true"
       >
         <div
           class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white dark:bg-slate-800 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="'nav.more' | translate"
-          (click)="$event.stopPropagation()"
         >
           <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600"></div>
           <nav class="flex flex-col gap-0.5">
@@ -135,6 +136,11 @@ export class BottomNavComponent {
 
   navigateAway(): void {
     this.scannerService.closeScanner();
+    this.ui.closeMore();
+  }
+
+  /** Escape closes the "More" sheet. */
+  closeMoreSheet(): void {
     this.ui.closeMore();
   }
 

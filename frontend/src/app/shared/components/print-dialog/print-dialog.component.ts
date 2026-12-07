@@ -27,15 +27,16 @@ const UNKNOWN_CD_COUNT = -1;
   selector: 'app-print-dialog',
   standalone: true,
   imports: [TranslatePipe, LucidePrinter, LucideX],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'close()' },
   template: `
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" (click)="close()">
+    <!-- Decorative overlay: the dialog closes via Cancel, the X button or Escape. -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" aria-hidden="true">
       <div
         class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-600 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in"
         role="dialog"
         aria-modal="true"
         data-testid="print-dialog"
-        (click)="$event.stopPropagation()"
       >
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">

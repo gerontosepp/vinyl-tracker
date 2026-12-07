@@ -45,7 +45,7 @@ import { TooltipDirective } from '../../../../shared/directives/tooltip.directiv
     LucidePlus,
     LucideDatabase,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection-toolbar.component.html',
 })
 export class CollectionToolbarComponent {
@@ -176,7 +176,7 @@ export class CollectionToolbarComponent {
     this.sortChange.emit(value);
   }
 
-  onPerPageSelect(value: any): void {
+  onPerPageSelect(value: string | number): void {
     this.perPageChange.emit(Number(value));
   }
 

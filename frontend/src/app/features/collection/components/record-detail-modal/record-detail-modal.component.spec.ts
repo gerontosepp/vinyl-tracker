@@ -100,9 +100,9 @@ describe('RecordDetailModalComponent', () => {
   });
 
   it('should emit close event when close is triggered', () => {
-    vi.spyOn(component.close, 'emit').mockReturnValue(undefined);
-    component.close.emit();
-    expect(component.close.emit).toHaveBeenCalled();
+    vi.spyOn(component.closeModal, 'emit').mockReturnValue(undefined);
+    component.closeModal.emit();
+    expect(component.closeModal.emit).toHaveBeenCalled();
   });
 
   it('should log listen event successfully and emit updated detail', () => {
@@ -443,7 +443,7 @@ describe('RecordDetailModalComponent', () => {
       fixture.componentRef.setInput('record', { id: 123456, basic_information: { title: 'Abbey Road', artists: [] } });
       fixture.detectChanges();
       const closed = vi.fn();
-      component.close.subscribe(closed);
+      component.closeModal.subscribe(closed);
 
       pressEscape();
       expect(closed).toHaveBeenCalledTimes(1);
@@ -453,7 +453,7 @@ describe('RecordDetailModalComponent', () => {
       fixture.componentRef.setInput('record', { id: 123456, basic_information: { title: 'Abbey Road', artists: [] } });
       fixture.detectChanges();
       const closed = vi.fn();
-      component.close.subscribe(closed);
+      component.closeModal.subscribe(closed);
       component.promptDelete();
 
       pressEscape();
@@ -463,7 +463,7 @@ describe('RecordDetailModalComponent', () => {
 
     it('does nothing while no record is shown', () => {
       const closed = vi.fn();
-      component.close.subscribe(closed);
+      component.closeModal.subscribe(closed);
       pressEscape();
       expect(closed).not.toHaveBeenCalled();
     });
@@ -498,7 +498,7 @@ describe('RecordDetailModalComponent', () => {
       expect(component.coverSrc()).toBe('list.jpg');
     });
 
-    it('opens the full cover on click and closes it on click', () => {
+    it('opens the full cover on click and closes it on Escape', () => {
       show({ cover_url: 'full.jpg' });
       expect(q('cover-lightbox')).toBeNull();
 
@@ -506,7 +506,7 @@ describe('RecordDetailModalComponent', () => {
       fixture.detectChanges();
       expect(q('cover-lightbox')!.querySelector('img')!.getAttribute('src')).toBe('full.jpg');
 
-      q('cover-lightbox')!.click();
+      component.onEscape();
       fixture.detectChanges();
       expect(q('cover-lightbox')).toBeNull();
     });
@@ -514,7 +514,7 @@ describe('RecordDetailModalComponent', () => {
     it('closes only the lightbox on Escape, then the modal', () => {
       show({ cover_url: 'full.jpg' });
       const closed = vi.fn();
-      component.close.subscribe(closed);
+      component.closeModal.subscribe(closed);
       q('detail-cover')!.click();
       fixture.detectChanges();
 

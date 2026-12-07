@@ -5,7 +5,7 @@ import { ApiService } from '../../../../core/services/api.service';
 @Component({
   selector: 'app-artist-collage',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 bg-slate-100 dark:bg-slate-700 rounded-lg overflow-hidden shadow-xs border border-slate-200/60 dark:border-slate-700 grid gap-px"

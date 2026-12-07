@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CollectionToolbarComponent } from './collection-toolbar.component';
 import { TranslatePipe } from '../../../../core/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 describe('CollectionToolbarComponent', () => {
@@ -399,6 +400,285 @@ describe('CollectionToolbarComponent', () => {
       component.addManual.subscribe(requested);
       (q('add-manual-record') as HTMLButtonElement).click();
       expect(requested).toHaveBeenCalled();
+    });
+  });
+
+  describe('template listeners', () => {
+    const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const popover = (): HTMLElement | null => el().querySelector('[data-testid="filter-popover"]');
+    const open = (): void => {
+      (el().querySelector('[data-testid="filters-toggle"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      TestBed.inject(LanguageService).setLanguage('de');
+      fixture.detectChanges();
+    });
+
+    it('clears the search via the inline X button', () => {
+      const emitted: string[] = [];
+      component.clearSearch.subscribe(() => emitted.push('cleared'));
+      fixture.componentRef.setInput('search', 'Beatles');
+      fixture.detectChanges();
+
+      const clearBtn = el().querySelector('[aria-label="Suche löschen"]') as HTMLButtonElement;
+      expect(clearBtn).toBeTruthy();
+      clearBtn.click();
+      expect(emitted).toEqual(['cleared']);
+    });
+
+    it('toggles a genre on via the checkbox change event', () => {
+      const emitted: string[] = [];
+      component.genresChange.subscribe((v) => emitted.push(v.join(',')));
+      fixture.componentRef.setInput('availableGenres', [{ name: 'Jazz', value: 12 }]);
+      open();
+
+      const checkbox = popover()!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      checkbox.dispatchEvent(new Event('change'));
+      expect(emitted).toEqual(['Jazz']);
+    });
+
+    it('toggles a genre off via the label click', () => {
+      const emitted: string[] = [];
+      component.genresChange.subscribe((v) => emitted.push(v.join(',')));
+      fixture.componentRef.setInput('availableGenres', [{ name: 'Jazz', value: 12 }]);
+      fixture.componentRef.setInput('selectedGenres', ['Jazz']);
+      open();
+
+      const label = popover()!.querySelector('label') as HTMLElement;
+      label.click();
+      expect(emitted).toContain('');
+    });
+
+    it('removes a genre via its badge button', () => {
+      const emitted: string[] = [];
+      component.genresChange.subscribe((v) => emitted.push(v.join(',')));
+      fixture.componentRef.setInput('selectedGenres', ['Jazz']);
+      fixture.detectChanges();
+
+      const badgeRemove = el().querySelector('[aria-label*="entfernen"]') as HTMLButtonElement;
+      expect(badgeRemove).toBeTruthy();
+      badgeRemove.click();
+      expect(emitted).toEqual(['']);
+    });
+
+    it('clears the year filter via the popover button and the badge button', () => {
+      const emitted: string[] = [];
+      component.yearsChange.subscribe((v) => emitted.push(v));
+      fixture.componentRef.setInput('years', '1970-1972');
+      open();
+
+      const popoverClear = popover()!.querySelector('[aria-label="Jahre löschen"]') as HTMLButtonElement;
+      expect(popoverClear).toBeTruthy();
+      popoverClear.click();
+      expect(emitted).toEqual(['']);
+
+      fixture.componentRef.setInput('years', '1975');
+      fixture.detectChanges();
+      const badgeClear = el().querySelectorAll('[aria-label="Jahre löschen"]')[1] as HTMLButtonElement;
+      badgeClear.click();
+      expect(emitted).toEqual(['', '']);
+    });
+
+    it('resets the filters and closes the popover via its buttons', () => {
+      const reset = vi.fn();
+      component.clearAllFilters.subscribe(reset);
+      const emitted: string[] = [];
+      component.genresChange.subscribe((v) => emitted.push('genres:' + v.join(',')));
+      component.yearsChange.subscribe((v) => emitted.push('years:' + v));
+      component.sourceChange.subscribe((v) => emitted.push('source:' + v));
+      fixture.componentRef.setInput('selectedGenres', ['Jazz']);
+      fixture.componentRef.setInput('years', '1970');
+      fixture.componentRef.setInput('showPlayedOnly', true);
+      fixture.componentRef.setInput('source', 'manual');
+      open();
+
+      // "Zurücksetzen" inside the popover
+      const resetBtn = Array.from(popover()!.querySelectorAll('button')).find(
+        (b) => b.textContent?.includes('Zurücksetzen')
+      ) as HTMLButtonElement;
+      resetBtn.click();
+      expect(emitted).toEqual(['genres:', 'years:', 'source:']);
+
+      // "Filter zurücksetzen" badge bar button
+      fixture.componentRef.setInput('selectedGenres', ['Jazz']);
+      fixture.detectChanges();
+      const clearAllBtn = Array.from(el().querySelectorAll('button')).find(
+        (b) => b.textContent?.includes('Filter zurücksetzen')
+      ) as HTMLButtonElement;
+      clearAllBtn.click();
+      expect(reset).toHaveBeenCalled();
+    });
+
+    it('toggles the play status via the checkboxes', () => {
+      const played = vi.fn();
+      const unplayed = vi.fn();
+      component.toggleShowPlayedOnly.subscribe(played);
+      component.toggleUnplayedOnly.subscribe(unplayed);
+      open();
+
+      const checkboxes = popover()!.querySelectorAll('input[type="checkbox"]');
+      expect(checkboxes.length).toBe(2);
+      (checkboxes[0] as HTMLInputElement).dispatchEvent(new Event('change'));
+      expect(played).toHaveBeenCalledTimes(1);
+
+      (checkboxes[1] as HTMLInputElement).dispatchEvent(new Event('change'));
+      expect(unplayed).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears the play status filters via the dedicated button', () => {
+      const played = vi.fn();
+      const notPlayed = vi.fn();
+      component.toggleShowPlayedOnly.subscribe(played);
+      component.clearNotPlayedFilters.subscribe(notPlayed);
+      fixture.componentRef.setInput('showPlayedOnly', true);
+      fixture.componentRef.setInput('notPlayedSince', '2026-01-01');
+      open();
+
+      const clearPlayStatus = Array.from(popover()!.querySelectorAll('button')).find(
+        (b) => b.textContent?.includes('Hörstatus zurücksetzen')
+      ) as HTMLButtonElement;
+      clearPlayStatus.click();
+      expect(played).toHaveBeenCalled();
+      expect(notPlayed).toHaveBeenCalled();
+    });
+
+    it('resets the not-played-since date via the popover and badge buttons', () => {
+      const emitted: string[] = [];
+      component.notPlayedSinceChange.subscribe((v) => emitted.push(v));
+      fixture.componentRef.setInput('notPlayedSince', '2026-01-01');
+      open();
+
+      const popoverReset = popover()!.querySelector('[aria-label="Datum zurücksetzen"]') as HTMLButtonElement;
+      expect(popoverReset).toBeTruthy();
+      popoverReset.click();
+      expect(emitted).toEqual(['']);
+
+      fixture.componentRef.setInput('notPlayedSince', '2026-02-01');
+      fixture.detectChanges();
+      const badgeReset = el().querySelectorAll('[aria-label="Datum zurücksetzen"]')[1] as HTMLButtonElement;
+      badgeReset.click();
+      expect(emitted).toEqual(['', '']);
+    });
+
+    it('changes the sort order and the per-page size via the controls', () => {
+      const order = vi.fn();
+      const perPage = vi.fn();
+      component.sortOrderToggle.subscribe(order);
+      component.perPageChange.subscribe(perPage);
+
+      const sortToggle = el().querySelector('[aria-label*="klicken für"]') as HTMLButtonElement;
+      expect(sortToggle).toBeTruthy();
+      sortToggle.click();
+      expect(order).toHaveBeenCalled();
+
+      const perPageSelect = el().querySelector('[aria-label="Einträge pro Seite"]') as HTMLSelectElement;
+      expect(perPageSelect).toBeTruthy();
+      perPageSelect.value = '40';
+      perPageSelect.dispatchEvent(new Event('change'));
+      expect(perPage).toHaveBeenCalledWith(40);
+    });
+
+    it('closes the popover via the X button in its header', () => {
+      open();
+      expect(component.isFilterPopoverOpen()).toBe(true);
+
+      const closeBtn = popover()!.querySelector('[aria-label="Schließen"]') as HTMLButtonElement;
+      expect(closeBtn).toBeTruthy();
+      closeBtn.click();
+      fixture.detectChanges();
+      expect(component.isFilterPopoverOpen()).toBe(false);
+    });
+
+    it('closes the popover on Escape', () => {
+      open();
+      expect(component.isFilterPopoverOpen()).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(component.isFilterPopoverOpen()).toBe(false);
+    });
+
+    it('filters genres, years and not-played-since via their inputs', () => {
+      const genres: string[] = [];
+      component.genresChange.subscribe((v) => genres.push(v.join(',')));
+      const years: string[] = [];
+      component.yearsChange.subscribe((v) => years.push(v));
+      const notPlayed: string[] = [];
+      component.notPlayedSinceChange.subscribe((v) => notPlayed.push(v));
+      fixture.componentRef.setInput('availableGenres', [
+        { name: 'Jazz', value: 12 },
+        { name: 'Rock', value: 40 },
+      ]);
+      open();
+
+      const genreSearch = popover()!.querySelector('input[placeholder="Genre suchen..."]') as HTMLInputElement;
+      genreSearch.value = 'ja';
+      genreSearch.dispatchEvent(new Event('input'));
+      expect(component.filteredGenres()).toEqual([{ name: 'Jazz', value: 12 }]);
+
+      const yearsInput = popover()!.querySelector('#toolbar-years') as HTMLInputElement;
+      yearsInput.value = '1970-1972';
+      yearsInput.dispatchEvent(new Event('input'));
+      expect(years).toEqual(['1970-1972']);
+
+      const notPlayedInput = popover()!.querySelector('#toolbar-not-played-since') as HTMLInputElement;
+      notPlayedInput.value = '2026-01-01';
+      notPlayedInput.dispatchEvent(new Event('input'));
+      expect(notPlayed).toEqual(['2026-01-01']);
+    });
+
+    it('updates the search via the search input', () => {
+      const emitted: string[] = [];
+      component.searchChange.subscribe((v) => emitted.push(v));
+
+      const search = el().querySelector('input[placeholder="Sammlung durchsuchen..."]') as HTMLInputElement;
+      search.value = 'Beatles';
+      search.dispatchEvent(new Event('input'));
+      expect(emitted).toEqual(['Beatles']);
+    });
+
+    it('changes the sort via the select', () => {
+      const emitted: string[] = [];
+      component.sortChange.subscribe((v) => emitted.push(v));
+
+      const sortSelect = Array.from(el().querySelectorAll('select')).find(
+        (s) => s.options[0]?.textContent?.includes('Künstler, Jahr')
+      ) as HTMLSelectElement;
+      expect(sortSelect).toBeTruthy();
+      sortSelect.value = 'year';
+      sortSelect.dispatchEvent(new Event('change'));
+      expect(emitted).toEqual(['year']);
+    });
+
+    it('toggles the play status via the label clicks and removes the badges', () => {
+      const played = vi.fn();
+      const unplayed = vi.fn();
+      component.toggleShowPlayedOnly.subscribe(played);
+      component.toggleUnplayedOnly.subscribe(unplayed);
+      open();
+
+      const labels = popover()!.querySelectorAll('label');
+      const playedLabel = Array.from(labels).find((l) => l.textContent?.includes('Nur Gespielte')) as HTMLElement;
+      playedLabel.click();
+      expect(played).toHaveBeenCalled();
+
+      const unplayedLabel = Array.from(labels).find((l) => l.textContent?.includes('Noch nie gespielt')) as HTMLElement;
+      unplayedLabel.click();
+      expect(unplayed).toHaveBeenCalled();
+
+      // Badge removal
+      const playedCalls = played.mock.calls.length;
+      const unplayedCalls = unplayed.mock.calls.length;
+      fixture.componentRef.setInput('showPlayedOnly', true);
+      fixture.componentRef.setInput('unplayedOnly', true);
+      fixture.detectChanges();
+      const removeBtns = el().querySelectorAll('[aria-label*="entfernen"]');
+      (removeBtns[0] as HTMLButtonElement).click();
+      expect(played.mock.calls.length).toBeGreaterThan(playedCalls);
+      (removeBtns[1] as HTMLButtonElement).click();
+      expect(unplayed.mock.calls.length).toBeGreaterThan(unplayedCalls);
     });
   });
 });

@@ -13,7 +13,7 @@ import { Component, signal, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@a
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
 class MockSidebarComponent {}
@@ -21,7 +21,7 @@ class MockSidebarComponent {}
 @Component({
   selector: 'app-bottom-nav',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
 class MockBottomNavComponent {}
@@ -29,7 +29,7 @@ class MockBottomNavComponent {}
 @Component({
   selector: 'app-top-menu-bar',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
 class MockTopMenuBarComponent {}
@@ -37,7 +37,7 @@ class MockTopMenuBarComponent {}
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
 class MockCommandPaletteComponent {}

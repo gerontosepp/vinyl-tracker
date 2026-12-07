@@ -51,7 +51,7 @@ import { toCollectionRelease } from './components/record-detail-modal/record-ref
     TranslatePipe,
     ManualRecordFormComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './collection.component.html',
 })
 export class CollectionComponent implements OnInit, OnDestroy {
@@ -153,8 +153,8 @@ export class CollectionComponent implements OnInit, OnDestroy {
 
   private sub: Subscription | null = null;
   private detailSub: Subscription | null = null;
-  private searchTimer: any = null;
-  private yearsTimer: any = null;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private yearsTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     // e.g. /collection?search=Miles%20Davis from the dashboard's top artists
@@ -466,7 +466,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
     this.loadData();
   }
 
-  onPerPageChange(value: any): void {
+  onPerPageChange(value: string | number): void {
     this.perPage.set(Number(value));
     this.page.set(1);
     this.loadData();

@@ -31,7 +31,7 @@ import type { NavIcon } from '../../../../core/navigation';
     LucideSettings,
     LucideSun,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (name()) {
       @case ('home') {

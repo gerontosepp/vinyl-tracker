@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "Test-Fix: jsdom 31 URL-Mock (`#413`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "`jsdom` 31 macht `URL.createObjectURL`/`URL.revokeObjectURL` read-only. Die Vitest-Specs für das Manual-Record-Formular und die Label-Inbox haben diese statischen Methoden direkt überschrieben und schlugen bei der Anmeldung im Frontend-CI fehl. Beide Specs nutzen jetzt das im Projekt etablierte `Object.defineProperty(URL, …, { configurable: true, value })`-Muster (wie `settings.component.spec.ts`). Alle 765 Tests sind wieder grün.",
+        "details": []
+      },
+      {
         "title": "Template-Barrierefreiheit für klickbare Container (`#405`)",
         "type": "feat",
         "typeLabel": "Feature",

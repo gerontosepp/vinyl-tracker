@@ -9,6 +9,8 @@
 
 ## Unreleased
 
+- **Test-Fix: jsdom 31 URL-Mock (`#413`)**: `jsdom` 31 macht `URL.createObjectURL`/`URL.revokeObjectURL` read-only. Die Vitest-Specs für das Manual-Record-Formular und die Label-Inbox haben diese statischen Methoden direkt überschrieben und schlugen bei der Anmeldung im Frontend-CI fehl. Beide Specs nutzen jetzt das im Projekt etablierte `Object.defineProperty(URL, …, { configurable: true, value })`-Muster (wie `settings.component.spec.ts`). Alle 765 Tests sind wieder grün.
+
 - **Template-Barrierefreiheit für klickbare Container (`#405`)**: Alle 30 ESLint-Warnungen (`click-events-have-key-events` / `interactive-supports-focus`) sind beseitigt. Klickbare Overlay-Backdrops (Modal, Filter-Popover, Zone-Dropdown, Cover-Lightbox, Foto-Lightbox, More-Sheet, Command-Palette, Manual-Form, Print-Dialog) sind dekorativ – das Schließen läuft über X-Buttons, Cancel oder **Escape** (ergänzt für Print-Dialog und More-Sheet; Zone-Dropdown in den Escape-Pfad aufgenommen). Checkbox-Zeilen (Genre, Hörstatus) nutzen jetzt das native Label/Checkbox-Verhalten, die Pressungs-Auswahl im Scanner ist ein echtes `<button>`. ESLint meldet 0 Warnungen/0 Errors; Tests (765) und Build sind grün.
 
 - **ChangeDetection auf OnPush (`#406`)**: Alle 30 Komponenten mit `ChangeDetectionStrategy.Eager` sind auf `ChangeDetectionStrategy.OnPush` umgestellt (Layout, Widgets, Dialoge, Features). Die Komponenten und Services nutzen durchgängig Signale, alle Zonen-Timer (Scanner, Result-Reset, Now-Playing-Fortschritt) aktualisieren Signal-State – damit rendert Angular bei Signal-Änderungen auch außerhalb der Zone korrekt neu. Die ESLint-Regel `prefer-on-push-component-change-detection` meldet keine Warnung mehr; Tests (765), Lint (0 Errors) und Build sind grün.

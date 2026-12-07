@@ -57,8 +57,8 @@ describe('LabelInboxComponent', () => {
   let objectUrls: number;
   beforeEach(() => {
     objectUrls = 0;
-    URL.createObjectURL = vi.fn(() => `blob:photo-${++objectUrls}`);
-    URL.revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => `blob:photo-${++objectUrls}`) });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   });
 
   beforeEach(async () => {

@@ -9,6 +9,8 @@
 
 ## Unreleased
 
+## v1.14.0 (2026-12-07)
+
 - **Test-Fix: jsdom 31 URL-Mock (`#413`)**: `jsdom` 31 macht `URL.createObjectURL`/`URL.revokeObjectURL` read-only. Die Vitest-Specs für das Manual-Record-Formular und die Label-Inbox haben diese statischen Methoden direkt überschrieben und schlugen bei der Anmeldung im Frontend-CI fehl. Beide Specs nutzen jetzt das im Projekt etablierte `Object.defineProperty(URL, …, { configurable: true, value })`-Muster (wie `settings.component.spec.ts`). Alle 765 Tests sind wieder grün.
 
 - **Template-Barrierefreiheit für klickbare Container (`#405`)**: Alle 30 ESLint-Warnungen (`click-events-have-key-events` / `interactive-supports-focus`) sind beseitigt. Klickbare Overlay-Backdrops (Modal, Filter-Popover, Zone-Dropdown, Cover-Lightbox, Foto-Lightbox, More-Sheet, Command-Palette, Manual-Form, Print-Dialog) sind dekorativ – das Schließen läuft über X-Buttons, Cancel oder **Escape** (ergänzt für Print-Dialog und More-Sheet; Zone-Dropdown in den Escape-Pfad aufgenommen). Checkbox-Zeilen (Genre, Hörstatus) nutzen jetzt das native Label/Checkbox-Verhalten, die Pressungs-Auswahl im Scanner ist ein echtes `<button>`. ESLint meldet 0 Warnungen/0 Errors; Tests (765) und Build sind grün.
@@ -18,6 +20,8 @@
 - **Feature-Coverage erreicht die 80 %-Schwelle (`#407`)**: `frontend/angular.json` schloss `src/app/features/**/*` pauschal von der Coverage-Messung aus. Der Ausschluss ist entfernt – Features, Services, Guards und Layout-Komponenten werden jetzt vollständig gemessen, mit Funktionstests in allen Feature-Bereichen (Settings, Shelf-View, Toolbar, Dashboard u. a.), einem Guard-Spec und API-Endpoint-Tests. Verbleibender Ausschluss nur noch `barcode-scanner/**`: die Kamerakomponente (`html5-qrcode`, HTTPS-Kontext) ist in jsdom nicht sinnvoll testbar.
 
 - **ESLint im Frontend (`#404`)**: `npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Die damals als Warnungen sichtbaren Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad) sind in `#406` und `#405` inzwischen abgearbeitet – `npm run lint` meldet 0 Warnungen.
+
+- **Frontend-Port auf 8082 geändert**: Der externe Host-Port des Frontend-Containers ist in den Produktions-Decoys (`docker-compose.prod.yml`, `docker-compose.registry.yml`) von `80` auf `8082` verschoben (Container-intern weiterhin nginx auf Port 80).
 
 ---
 

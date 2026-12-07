@@ -12,6 +12,14 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
+    "items": []
+  },
+  {
+    "version": "v1.14.0",
+    "rawHeader": "v1.14.0 (2026-12-07)",
+    "date": "2026-12-07",
+    "isCurrent": false,
+    "isUnreleased": false,
     "items": [
       {
         "title": "Test-Fix: jsdom 31 URL-Mock (`#413`)",
@@ -46,6 +54,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
         "type": "feat",
         "typeLabel": "Feature",
         "summary": "`npm run lint` prüft ab jetzt TypeScript, Inline-Templates und Barrierefreiheitsregeln (flat config in `frontend/eslint.config.mjs`), und der CI-Frontend-Job führt den Check vor den Tests aus. `any` und `console.log` sind aus dem Produktivcode verschwunden; Fehlermeldungen nutzen die gemeinsamen Helfer `getErrorMessage`/`getErrorStatus`/`getErrorDetail`. Die damals als Warnungen sichtbaren Backlogs (ChangeDetection auf OnPush, klickbare Container ohne Tastaturpfad) sind in `#406` und `#405` inzwischen abgearbeitet – `npm run lint` meldet 0 Warnungen.",
+        "details": []
+      },
+      {
+        "title": "Frontend-Port auf 8082 geändert",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Der externe Host-Port des Frontend-Containers ist in den Produktions-Decoys (`docker-compose.prod.yml`, `docker-compose.registry.yml`) von `80` auf `8082` verschoben (Container-intern weiterhin nginx auf Port 80).",
         "details": []
       }
     ]

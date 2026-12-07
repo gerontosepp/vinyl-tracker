@@ -3,7 +3,7 @@
 import { ReleaseEntry } from '../models/release-info.model';
 
 // Application version from frontend/package.json – single source for all version badges.
-export const APP_VERSION = '1.13.0';
+export const APP_VERSION = '1.14.0';
 
 export const RELEASE_INFO_DATA: ReleaseEntry[] = [
   {
@@ -18,7 +18,7 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "version": "v1.14.0",
     "rawHeader": "v1.14.0 (2026-12-07)",
     "date": "2026-12-07",
-    "isCurrent": false,
+    "isCurrent": true,
     "isUnreleased": false,
     "items": [
       {
@@ -69,7 +69,7 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "version": "v1.13.0",
     "rawHeader": "v1.13.0 (2026-11-23)",
     "date": "2026-11-23",
-    "isCurrent": true,
+    "isCurrent": false,
     "isUnreleased": false,
     "items": [
       {

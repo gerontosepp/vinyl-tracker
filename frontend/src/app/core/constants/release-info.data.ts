@@ -12,7 +12,15 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
-    "items": []
+    "items": [
+      {
+        "title": "Dependency-Updates (`#417`)",
+        "type": "chore",
+        "typeLabel": "DevOps / Tooling",
+        "summary": "Alle kompatiblen Abhängigkeiten aktualisiert. **Frontend**: Angular 22.3.x, `tailwindcss`/postcss 4.3.5, `jsdom` 31.0.1, `vitest`/coverage 5.1.2, `@playwright/test` 1.65.2, `@lucide/angular` 1.88.0, `html5-qrcode` 2.3.9, `typescript-eslint` 8.75.0 (`typescript` bleibt bewusst auf 6.0.3, Angular 22 gibt TS 7 noch nicht frei). **Backend/MCP**: `cargo update` – u. a. `sqlx` 0.9.1, `hyper` 1.13.1, `http` 1.6.0, `rustls` 0.23.48, `uuid`, `serde_json` u. v. m. (nur Lock-Updates, keine Breaking-Änderungen). Die `ring`-TLS-Provider-Funktion in `backend/src/tls.rs` wird ggf. als deprecated gemeldet – sie bleibt bewusst erhalten (ADR-0024), die Aufrufstelle trägt ein erklärendes `#[allow(deprecated)]`. Tests, Lint, Clippy, Production-Builds und `docker compose build` sind grün.",
+        "details": []
+      }
+    ]
   },
   {
     "version": "v1.14.0",

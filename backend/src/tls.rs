@@ -5,10 +5,15 @@ use std::sync::Once;
 /// reqwest 0.13 with `rustls-no-provider` panics when a client is built without one. We avoid the
 /// default `rustls` feature because it pulls in `aws-lc-rs`, which needs a C build in the
 /// multi-arch Docker images (ADR-0024).
+#[allow(deprecated)] // ring bleibt bewusst der Provider, s. ADR-0024 (kein aws-lc-rs-C-Build)
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 pub fn ensure_crypto_provider() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
-        if rustls::crypto::ring::default_provider()
+        if ring_provider()
             .install_default()
             .is_err()
         {

@@ -1,5 +1,5 @@
 use crate::{
-    auth::{CurrentUser, client_ip::resolve_client_ip},
+    auth::{AdminUser, CurrentUser, client_ip::resolve_client_ip},
     config::Config,
     error::AppError,
     models::{
@@ -8,7 +8,9 @@ use crate::{
         },
         label_photo::{OpenRouterSettingsDto, UpdateOpenRouterSettingsRequest},
         user::{
-            LoginRequestDto, RegisterRequestDto, ResetPasswordRequestDto, UpdateDiscogsRequestDto,
+            AdminResetPasswordRequestDto, CreateUserRequestDto, DeleteUserRequestDto,
+            LoginRequestDto, RegisterRequestDto, ResetPasswordRequestDto, SetupStatusDto,
+            UpdateDiscogsRequestDto, UpdateUserRequestDto, UserAdminDto,
         },
     },
     services::{ai_connection_service::AiConnectionService, user_service::UserService},
@@ -20,7 +22,7 @@ use axum::{
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::{get, post, put},
+    routing::{get, patch, post, put},
 };
 use std::net::{IpAddr, SocketAddr};
 
@@ -294,6 +296,86 @@ pub async fn reset_password_handler(
     Ok((StatusCode::OK, headers, Json(dto)))
 }
 
+// -- Admin user management -------------------------------------------------
+
+pub async fn setup_status_handler(
+    State(state): State<AppState>,
+) -> Result<Json<SetupStatusDto>, AppError> {
+    Ok(Json(SetupStatusDto {
+        needs_setup: UserService::setup_needed(&state.pool).await?,
+    }))
+}
+
+pub async fn list_users_handler(
+    State(state): State<AppState>,
+    AdminUser(_admin): AdminUser,
+) -> Result<Json<Vec<UserAdminDto>>, AppError> {
+    Ok(Json(UserService::list_users(&state.pool).await?))
+}
+
+pub async fn create_user_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Json(payload): Json<CreateUserRequestDto>,
+) -> Result<(StatusCode, Json<UserAdminDto>), AppError> {
+    let dto = UserService::create_user(&state.pool, payload).await?;
+    tracing::info!("Admin {:?} created user {:?}", admin.username, dto.username);
+    Ok((StatusCode::CREATED, Json(dto)))
+}
+
+pub async fn update_user_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    Json(payload): Json<UpdateUserRequestDto>,
+) -> Result<Json<UserAdminDto>, AppError> {
+    Ok(Json(
+        UserService::update_user(&state.pool, admin.id, id, payload).await?,
+    ))
+}
+
+pub async fn block_user_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, AppError> {
+    UserService::set_active(&state.pool, admin.id, id, false).await?;
+    tracing::info!("Admin {:?} blocked user id {id}", admin.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn unblock_user_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, AppError> {
+    UserService::set_active(&state.pool, admin.id, id, true).await?;
+    tracing::info!("Admin {:?} unblocked user id {id}", admin.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn admin_reset_password_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    Json(payload): Json<AdminResetPasswordRequestDto>,
+) -> Result<StatusCode, AppError> {
+    UserService::admin_reset_password(&state.pool, id, &payload.password).await?;
+    tracing::info!("Admin {:?} reset password for user id {id}", admin.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete_user_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    Json(payload): Json<DeleteUserRequestDto>,
+) -> Result<StatusCode, AppError> {
+    UserService::delete_user(&state.pool, admin.id, id, &payload.confirm_username).await?;
+    tracing::info!("Admin {:?} deleted user id {id}", admin.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn logout_handler(State(state): State<AppState>) -> impl IntoResponse {
     let mut headers = HeaderMap::new();
     headers.insert(header::SET_COOKIE, make_clearing_cookie(&state.config));
@@ -316,6 +398,15 @@ pub fn router(state: &AppState) -> Router<AppState> {
 
     Router::new()
         .merge(rate_limited_routes)
+        .route("/setup-status", get(setup_status_handler))
+        .route("/", get(list_users_handler).post(create_user_handler))
+        .route(
+            "/{id}",
+            patch(update_user_handler).delete(delete_user_handler),
+        )
+        .route("/{id}/block", post(block_user_handler))
+        .route("/{id}/unblock", post(unblock_user_handler))
+        .route("/{id}/reset-password", post(admin_reset_password_handler))
         .route("/me", get(get_me_handler))
         .route("/me/discogs", put(update_discogs_handler))
         .route(

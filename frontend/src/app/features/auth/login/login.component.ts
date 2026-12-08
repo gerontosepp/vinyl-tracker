@@ -86,9 +86,11 @@ import { getErrorStatus } from '../../../core/utils/error';
           <a routerLink="/forgot-password" class="text-indigo-600 dark:text-indigo-400 hover:underline">
             Forgot Password?
           </a>
-          <a routerLink="/register" class="text-indigo-600 dark:text-indigo-400 hover:underline">
-            Register here
-          </a>
+          @if (showRegister()) {
+            <a routerLink="/register" class="text-indigo-600 dark:text-indigo-400 hover:underline">
+              Register here
+            </a>
+          }
         </div>
       </div>
     </div>
@@ -102,6 +104,15 @@ export class LoginComponent {
   username = '';
   password = '';
   readonly error = signal<string>('');
+  /** Register link is only offered during first-run setup (no users yet). */
+  readonly showRegister = signal<boolean>(false);
+
+  constructor() {
+    this.authService
+      .needsSetup()
+      .then((needsSetup) => this.showRegister.set(needsSetup))
+      .catch(() => this.showRegister.set(false));
+  }
 
   async handleSubmit(): Promise<void> {
     if (!this.username.trim()) return;

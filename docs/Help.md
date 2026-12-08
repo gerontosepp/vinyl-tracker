@@ -186,6 +186,7 @@ Ein Geschätzter Wert, Plays, Lagerplatz, Zustand und Sortierung gibt es hier ni
 - **Barcode & QR Scanner** – siehe **Scannen**.
 - **Roon Integration** – siehe **Roon**.
 - **Label-Erkennung (KI-Anbieter)** – mehrere Verbindungen für die automatische Erkennung (OpenRouter, OpenAI, Anthropic, Google, lokale Modelle oder ein eigener OpenAI-kompatibler Endpunkt). Pro Verbindung lassen sich Base-URL, Modell, API-Key und Authentifizierung setzen; eine Verbindung ist Standard. Keys werden verschlüsselt gespeichert und nie wieder angezeigt. Wähle ein Modell mit Bild-Eingabe und Tool-Calling.
+- **Benutzerverwaltung** (nur Admins) – Konten anlegen, blockieren/entsperren, Passwort zurücksetzen, umbenennen, Rolle (Admin/User) wechseln und endgültig löschen (mit Eingabe des Benutzernamens bestätigt). Die offene Registrierung am Login gibt es nur beim Erststart; danach legt der Admin weitere Konten an.
 - **Sammlung exportieren & sichern** – CSV-Tabelle, vollständiges **JSON-Backup** (mit Hör-Historie, Regalen und Want-to-Have-Liste) oder PDF-Versicherungskatalog.
 - **Backup wiederherstellen** – ein JSON-Backup mit der Sammlung zusammenführen; nichts wird gelöscht, mehrfaches Einspielen erzeugt keine Duplikate. Platten, die schon in der Sammlung sind, werden aus der Want-to-Have-Liste nicht noch einmal übernommen.
 - **Alle Hördurchgänge zurücksetzen** – löscht die gesamte Hör-Historie (mit Rückfrage).

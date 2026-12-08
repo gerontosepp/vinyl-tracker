@@ -1,6 +1,9 @@
 export interface User {
   id: number;
   username: string;
+  /** Always sent by the API; optional here so partial fixtures stay valid. */
+  isAdmin?: boolean;
+  isActive?: boolean;
   discogsUsername?: string;
   token?: string;
   roonHost?: string;
@@ -8,6 +11,18 @@ export interface User {
   roonZoneId?: string;
   roonZoneName?: string;
   roonPaired?: boolean;
+}
+
+/** Admin view of a user (user management screen). */
+export interface UserAdmin {
+  id: number;
+  username: string;
+  isAdmin: boolean;
+  isActive: boolean;
+}
+
+export interface SetupStatus {
+  needsSetup: boolean;
 }
 
 export interface RoonStatus {

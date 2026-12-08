@@ -6,6 +6,8 @@ import {
   ScanResult,
   ListenEvent,
   User,
+  UserAdmin,
+  SetupStatus,
   AnalyticsTopRecord,
   AnalyticsTopArtist,
   ResetResult,
@@ -245,6 +247,45 @@ export class ApiService {
 
   logoutUser(): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/users/logout`, {});
+  }
+
+  getSetupStatus(): Observable<SetupStatus> {
+    return this.http.get<SetupStatus>(`${this.baseUrl}/users/setup-status`, {
+      context: new HttpContext().set(SILENT_AUTH_CHECK, true),
+    });
+  }
+
+  listUsers(): Observable<UserAdmin[]> {
+    return this.http.get<UserAdmin[]>(`${this.baseUrl}/users`);
+  }
+
+  createUser(username: string, password: string, isAdmin: boolean): Observable<UserAdmin> {
+    return this.http.post<UserAdmin>(`${this.baseUrl}/users`, { username, password, isAdmin });
+  }
+
+  updateUser(
+    id: number,
+    changes: { username?: string; isAdmin?: boolean }
+  ): Observable<UserAdmin> {
+    return this.http.patch<UserAdmin>(`${this.baseUrl}/users/${id}`, changes);
+  }
+
+  blockUser(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/users/${id}/block`, {});
+  }
+
+  unblockUser(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/users/${id}/unblock`, {});
+  }
+
+  resetUserPassword(id: number, password: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/users/${id}/reset-password`, { password });
+  }
+
+  deleteUser(id: number, confirmUsername: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/users/${id}`, {
+      body: { confirmUsername },
+    });
   }
 
   updateDiscogsSettings(

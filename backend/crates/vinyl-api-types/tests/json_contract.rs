@@ -410,6 +410,8 @@ fn test_user_response_wire_format_omits_empty_fields() {
     let dto = UserResponseDto {
         id: 1,
         username: "oliver".into(),
+        is_admin: true,
+        is_active: true,
         discogs_username: Some("oli".into()),
         token: None,
         roon_host: None,
@@ -424,6 +426,8 @@ fn test_user_response_wire_format_omits_empty_fields() {
         json!({
             "id": 1,
             "username": "oliver",
+            "isAdmin": true,
+            "isActive": true,
             "discogsUsername": "oli",
             "roonPaired": false,
             "hasDiscogsToken": true

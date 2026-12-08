@@ -52,6 +52,9 @@ pub struct Config {
     pub auth_cookie_path: String,
     pub auth_cookie_domain: Option<String>,
     pub auth_rate_limit_for_period: u32,
+    /// Allow public self-registration even after the first user exists (`ALLOW_PUBLIC_REGISTRATION`).
+    /// Off by default: registration is first-run-only unless explicitly enabled (tests/dev).
+    pub allow_public_registration: bool,
     /// Proxies whose `X-Forwarded-For` / `X-Real-IP` headers are trusted (`TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<IpNet>,
     pub request_timeout_secs: u64,
@@ -162,6 +165,16 @@ impl Config {
             .and_then(|s| s.parse().ok())
             .unwrap_or(10);
 
+        let allow_public_registration = match env::var("ALLOW_PUBLIC_REGISTRATION") {
+            Ok(v) => matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            ),
+            // First-run-only in production; open by default for development and tests, where
+            // the integration suite relies on /register to create users.
+            Err(_) => !app_env.eq_ignore_ascii_case("production"),
+        };
+
         let trusted_proxies =
             parse_trusted_proxies(&env::var("TRUSTED_PROXIES").unwrap_or_default());
 
@@ -202,6 +215,7 @@ impl Config {
             auth_cookie_path,
             auth_cookie_domain,
             auth_rate_limit_for_period,
+            allow_public_registration,
             trusted_proxies,
             request_timeout_secs,
             long_request_timeout_secs,

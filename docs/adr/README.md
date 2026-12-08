@@ -33,6 +33,7 @@ Als Format dient der bewährte Standard für Architecture Decision Records (ange
 | [ADR-0021](0021-label-erkennung-ueber-mcp-und-label-inbox.md) | 2026-10-22 | Label-Erkennung über MCP mit Label-Inbox statt Claude API im Backend | `Accepted` |
 | [ADR-0022](0022-label-erkennung-in-der-app-ueber-openrouter.md) | 2026-10-23 | Label-Erkennung in der App über OpenRouter | `Accepted` |
 | [ADR-0026](0026-anbieterunabhaengige-ki-verbindungen.md) | 2026-11-13 | Anbieterunabhängige KI-Verbindungen (OpenAI-kompatibler Client mit Presets, eine Standard-Verbindung) | `Accepted` |
+| [ADR-0027](0027-benutzerverwaltung-mit-admin-rolle.md) | 2026-12-08 | Benutzerverwaltung mit Admin-Rolle, Sperrstatus und Erststart-Setup | `Accepted` |
 
 ---
 

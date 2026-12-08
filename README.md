@@ -129,6 +129,7 @@ The application requires environment variables for configuration (database crede
     | `AUTH_COOKIE_SECURE` / `AUTH_COOKIE_SAME_SITE` | `true` if `APP_ENV=production`, else `false` / `Lax` | Cookie flags (`Secure` requires HTTPS). |
     | `AUTH_COOKIE_PATH` / `AUTH_COOKIE_DOMAIN` | `/` / unset | Cookie scope. |
     | `AUTH_RATE_LIMIT_FOR_PERIOD` | `10` | Auth requests per minute per client IP (login, register, reset-password). |
+    | `ALLOW_PUBLIC_REGISTRATION` | `false` in production, `true` in dev/tests | First-run-only registration; the first user becomes admin. Set `true` to keep `/register` open (development only). |
     | `TRUSTED_PROXIES` | empty (headers ignored) | Comma-separated IPs/CIDRs whose `X-Forwarded-For` / `X-Real-IP` are trusted. Production compose files set `172.16.0.0/12,192.168.0.0/16` for the bundled nginx ([ADR-0016](docs/adr/0016-vertrauenswuerdige-proxies-fuer-client-ip-ermittlung.md)). |
     | `REQUEST_TIMEOUT_SECS` / `LONG_REQUEST_TIMEOUT_SECS` | `30` / `300` | Server-side request timeouts; the long one applies to Discogs sync, price refresh, export/restore and QR-code PDFs. |
     | `IMAGE_PROXY_ALLOWED_HOSTS` | `i.discogs.com,s.discogs.com,api.discogs.com` | Allowlist for `/api/proxy/image` (SSRF protection). |
@@ -136,7 +137,7 @@ The application requires environment variables for configuration (database crede
     | `DISCOGS_USER_AGENT` / `DISCOGS_API_BASE_URL` | `VinylTracker/1.0 (+https://github.com/gerontosepp/vinyl-tracker)` / `https://api.discogs.com` | Discogs client settings. |
     | `RUST_LOG` | `backend_rs=info,tower_http=info,axum=info` | Log filter (`tracing`). |
 
-    Authentication note: The frontend uses backend-managed HttpOnly cookies by default and supports a Bearer token fallback for environments where cookie propagation is constrained. Public auth endpoints (`/login`, `/register`, `/reset-password`) are protected against brute force via per-client-IP rate limiting (`governor`), and enforce a minimum password length of 8 characters.
+    Authentication note: The frontend uses backend-managed HttpOnly cookies by default and supports a Bearer token fallback for environments where cookie propagation is constrained. Public auth endpoints (`/login`, `/register`, `/reset-password`) are protected against brute force via per-client-IP rate limiting (`governor`), and enforce a minimum password length of 8 characters. `/register` is first-run-only: the first account becomes the admin, and after that administrators create further accounts in **Settings → User management**.
    
     API error note: Backend validation and runtime failures are returned as structured `ProblemDetail` JSON payloads. Rate limit violations return HTTP 429 (`Too Many Requests`), request timeouts HTTP 503 (`Service Unavailable`). On `SIGTERM` (e.g. `docker stop`) the backend shuts down gracefully and lets in-flight requests finish.
 
@@ -161,19 +162,20 @@ The application requires environment variables for configuration (database crede
      ```bash
      docker compose -f docker/docker-compose.prod.yml up --build -d
      ```
-   *Optimized build, no hot-reloading, runs on port 80. Backend (`8080`) and PostgreSQL (`5432`) are only published on `127.0.0.1`; external clients must use the nginx endpoint (`http://<host>/api`).*
+   *Optimized build, no hot-reloading, runs on host port 8082 (`http://<host>:8082`, container-internal nginx on 80). Backend (`8080`) and PostgreSQL (`5432`) are only published on `127.0.0.1`; external clients must use the nginx endpoint (`http://<host>:8082/api`).*
 
    👉 **[See Detailed Deployment Guide](docs/DEPLOYMENT.md)** for server setup, public images, and HTTPS requirements.
 
 3. **Access the App**:
    - **Development** (`docker compose up`): Frontend [https://localhost:5173](https://localhost:5173) (or `https://<YOUR_IP>:5173`), Backend API [http://localhost:8080](http://localhost:8080).
-   - **Production compose**: Frontend and API via nginx on port 80 (`http://<host>/`, API under `http://<host>/api`); terminate HTTPS in front of it (see [DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+   - **Production compose**: Frontend and API via nginx on host port 8082 (`http://<host>:8082/`, API under `http://<host>:8082/api`); terminate HTTPS in front of it (see [DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ## User Guide
 
 ### Account Setup
-1. **Register**: Creates a new local account.
-2. **Discogs Integration**: 
+1. **First run**: While no account exists, the login screen offers **Register**. The first account becomes the administrator.
+2. **More accounts**: Administrators manage users under **Settings → User management** (create, block/unblock, reset password, rename, change role, delete). The public register link is hidden once an account exists.
+3. **Discogs Integration**: 
    - Go to **Settings**.
    - Enter your Discogs Username.
    - Enter your Discogs Personal Access Token (generate at [Discogs Settings -> Developers](https://www.discogs.com/settings/developers)).

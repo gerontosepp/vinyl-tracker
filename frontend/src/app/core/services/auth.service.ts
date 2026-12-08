@@ -90,6 +90,16 @@ export class AuthService {
     }
   }
 
+  /** True only while no user exists yet – the login screen shows the register link then. */
+  async needsSetup(): Promise<boolean> {
+    try {
+      const status = await firstValueFrom(this.apiService.getSetupStatus());
+      return status.needsSetup;
+    } catch {
+      return false;
+    }
+  }
+
   async updateDiscogs(discogsUsername: string, token: string, password?: string): Promise<void> {
     const currentUser = this.user();
     if (!currentUser) return;

@@ -1199,6 +1199,8 @@ async fn auth_mock_backend(logins: Arc<AtomicUsize>) -> (VinylMcpServer, Arc<Ato
                         Json(serde_json::json!({
                             "id": 1,
                             "username": "opolm",
+                            "isAdmin": false,
+                            "isActive": true,
                             "token": "fresh-token"
                         }))
                     }

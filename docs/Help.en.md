@@ -185,6 +185,7 @@ An estimated value, plays, shelf slot, condition and sort string do not exist he
 - **Barcode & QR scanner** – see **Scanning**.
 - **Roon integration** – see **Roon**.
 - **Label recognition (AI provider)** – several connections for automatic recognition (OpenRouter, OpenAI, Anthropic, Google, local models or your own OpenAI-compatible endpoint). Each connection has a base URL, model, API key and authentication; one connection is the default. Keys are stored encrypted and never shown again. Choose a model with image input and tool calling.
+- **User management** (admins only) – create accounts, block/unblock, reset passwords, rename, switch the role (admin/user) and permanently delete (confirmed by typing the username). Public registration on the login screen exists only for first-run setup; afterwards the admin creates further accounts.
 - **Export & back up collection** – CSV table, complete **JSON backup** (with listening history, shelves and the Want-to-Have list) or PDF insurance catalog.
 - **Restore backup** – merges a JSON backup into the collection; nothing is deleted, importing several times creates no duplicates. Records already in the collection are not added to the Want-to-Have list again.
 - **Reset all listens** – deletes the entire listening history (with confirmation).

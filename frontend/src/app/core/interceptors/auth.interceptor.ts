@@ -23,6 +23,7 @@ const isPublicAuthEndpoint = (url: string): boolean => {
     url.includes('/api/users/login') ||
     url.includes('/api/users/register') ||
     url.includes('/api/users/reset-password') ||
+    url.includes('/api/users/setup-status') ||
     url.includes('/api/users/logout')
   );
 };

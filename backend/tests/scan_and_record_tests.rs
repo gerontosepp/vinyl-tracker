@@ -539,7 +539,7 @@ async fn test_scan_service_comprehensive_scenarios() {
         DiscogsClient::with_base_url(format!("http://{addr}"), "scan-test/1.0".to_string());
 
     let user_no_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -595,7 +595,7 @@ async fn test_scan_service_comprehensive_scenarios() {
         .unwrap();
 
     let user_with_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -878,7 +878,7 @@ async fn test_record_service_comprehensive_scenarios() {
 
     // User without credentials
     let user_no_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -907,7 +907,7 @@ async fn test_record_service_comprehensive_scenarios() {
         .unwrap();
 
     let user_with_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(pool)

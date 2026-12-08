@@ -11,6 +11,8 @@ pub struct LoginRequestDto {
 pub struct UserResponseDto {
     pub id: i64,
     pub username: String,
+    pub is_admin: bool,
+    pub is_active: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub discogs_username: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

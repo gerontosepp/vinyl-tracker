@@ -17,6 +17,7 @@ import { PrintDialogComponent } from '../../shared/components/print-dialog/print
 import { ReleaseNotesComponent } from './components/release-notes/release-notes.component';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { AiProviderSettingsComponent } from './components/ai-provider-settings/ai-provider-settings.component';
+import { UserManagementComponent } from './components/user-management/user-management.component';
 import { APP_VERSION } from '../../core/constants/release-info.data';
 import { HelpLinkComponent } from '../../shared/components/help-link/help-link.component';
 
@@ -43,6 +44,7 @@ interface PendingRestore {
     PrintDialogComponent,
     ReleaseNotesComponent,
     AiProviderSettingsComponent,
+    UserManagementComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -387,6 +389,11 @@ interface PendingRestore {
 
             <!-- Automatic label photo identification via the configured AI provider -->
             <app-ai-provider-settings />
+
+            <!-- User management: only administrators see this card -->
+            @if (authService.user()?.isAdmin) {
+              <app-user-management />
+            }
 
             <!-- Data Management -->
             <div

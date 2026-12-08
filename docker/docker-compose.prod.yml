@@ -39,6 +39,8 @@ services:
       # Forwarding headers (X-Forwarded-For) are only honoured from these proxies (nginx in the Docker network)
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
       RUST_LOG: info,backend_rs=info,tower_http=info
+      # Public self-registration stays first-run-only in production.
+      ALLOW_PUBLIC_REGISTRATION: ${ALLOW_PUBLIC_REGISTRATION:-false}
     ports:
       # Loopback only: external clients must go through nginx (port 80); local tools (e.g. MCP server) keep access
       - "127.0.0.1:8080:8080"

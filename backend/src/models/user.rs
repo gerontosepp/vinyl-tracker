@@ -1,5 +1,14 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 pub use vinyl_api_types::user::{LoginRequestDto, UserResponseDto};
+
+/// Column list for `AppUser`. Expand with `concat!` so every SQL statement stays a literal
+/// (`sqlx` 0.9 rejects runtime-built SQL strings).
+#[macro_export]
+macro_rules! app_user_columns {
+    () => {
+        "id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active"
+    };
+}
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct AppUser {
@@ -13,12 +22,56 @@ pub struct AppUser {
     pub roon_zone_id: Option<String>,
     pub roon_zone_name: Option<String>,
     pub roon_token: Option<String>,
+    pub is_admin: bool,
+    pub is_active: bool,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct RegisterRequestDto {
     pub username: String,
     pub password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateUserRequestDto {
+    pub username: String,
+    pub password: String,
+    #[serde(default, alias = "isAdmin", alias = "is_admin")]
+    pub is_admin: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateUserRequestDto {
+    pub username: Option<String>,
+    #[serde(default, alias = "isAdmin", alias = "is_admin")]
+    pub is_admin: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AdminResetPasswordRequestDto {
+    pub password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteUserRequestDto {
+    #[serde(alias = "confirmUsername", alias = "confirm_username")]
+    pub confirm_username: String,
+}
+
+/// Admin view of a user – never contains password or token material.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserAdminDto {
+    pub id: i64,
+    pub username: String,
+    pub is_admin: bool,
+    pub is_active: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetupStatusDto {
+    pub needs_setup: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,6 +110,8 @@ impl AppUser {
         UserResponseDto {
             id: self.id,
             username: self.username.clone(),
+            is_admin: self.is_admin,
+            is_active: self.is_active,
             discogs_username: self.discogs_username.clone(),
             token,
             roon_host: self.roon_host.clone(),
@@ -65,6 +120,15 @@ impl AppUser {
             roon_zone_name: self.roon_zone_name.clone(),
             roon_paired: Some(roon_paired),
             has_discogs_token: Some(has_discogs_token),
+        }
+    }
+
+    pub fn to_admin_dto(&self) -> UserAdminDto {
+        UserAdminDto {
+            id: self.id,
+            username: self.username.clone(),
+            is_admin: self.is_admin,
+            is_active: self.is_active,
         }
     }
 }

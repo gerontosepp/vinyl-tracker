@@ -134,7 +134,7 @@ async fn user_with_token(state: &AppState, user_id: i64) -> AppUser {
         .await
         .unwrap();
     sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(&state.pool)
@@ -237,7 +237,7 @@ async fn add_requires_discogs_token_and_valid_id() {
     let (user_id, _) = create_user(&app).await;
     let client = mock_discogs().await;
     let no_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(&state.pool)
@@ -868,7 +868,7 @@ async fn sources_require_a_discogs_token() {
 /// Reloads the user as stored, i.e. without a token after it was removed.
 async fn user_without_token(state: &AppState, user_id: i64) -> AppUser {
     sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(&state.pool)

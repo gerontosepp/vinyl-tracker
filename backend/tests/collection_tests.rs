@@ -1280,7 +1280,7 @@ async fn test_collection_sync_service_full_workflow() {
 
     // 2. Test user without token fails
     let user_no_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(&state.pool)
@@ -1310,7 +1310,7 @@ async fn test_collection_sync_service_full_workflow() {
         .unwrap();
 
     let user_with_token = sqlx::query_as::<_, AppUser>(
-        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token FROM app_user WHERE id = $1",
+        "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_one(&state.pool)

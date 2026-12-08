@@ -6,6 +6,9 @@ use axum::{
 
 pub struct CurrentUser(pub AppUser);
 
+/// Like [`CurrentUser`], but additionally requires the admin role (`403` otherwise).
+pub struct AdminUser(pub AppUser);
+
 impl<S> FromRequestParts<S> for CurrentUser
 where
     AppState: FromRef<S>,
@@ -57,10 +60,11 @@ where
         let claims = validate_token(&token, &app_state.config.jwt_secret)?;
 
         // Fetch user from database
-        let user = sqlx::query_as::<_, AppUser>(
-            "SELECT id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token
-             FROM app_user WHERE username = $1"
-        )
+        let user = sqlx::query_as::<_, AppUser>(concat!(
+            "SELECT ",
+            crate::app_user_columns!(),
+            " FROM app_user WHERE username = $1"
+        ))
         .bind(&claims.sub)
         .fetch_optional(&app_state.pool)
         .await
@@ -70,6 +74,32 @@ where
             AppError::Unauthorized("User no longer exists".to_string())
         })?;
 
+        // A blocked account keeps a formally valid token but loses every request.
+        if !user.is_active {
+            tracing::warn!("Valid JWT for disabled user {:?}", claims.sub);
+            return Err(AppError::Unauthorized(
+                "This account has been disabled".to_string(),
+            ));
+        }
+
         Ok(CurrentUser(user))
+    }
+}
+
+impl<S> FromRequestParts<S> for AdminUser
+where
+    AppState: FromRef<S>,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let CurrentUser(user) = CurrentUser::from_request_parts(parts, state).await?;
+        if !user.is_admin {
+            return Err(AppError::Forbidden(
+                "Administrator privileges required".to_string(),
+            ));
+        }
+        Ok(AdminUser(user))
     }
 }

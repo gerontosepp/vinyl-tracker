@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "Admin-Benutzerverwaltung (`#419`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Die offene Selbst-Registrierung am Login-Screen ist entfernt. Stattdessen verwalten Administratoren Benutzer in den **Einstellungen** (Karte „Benutzerverwaltung\", nur für Admins sichtbar): Anlegen mit Startpasswort, Blockieren/Entsperren, Passwort zurücksetzen, Username ändern, Rolle (Admin/User) wechseln und endgültiges Löschen inklusive aller Daten (Bestätigung durch Eingabe des Usernamens). Der Login-Screen bietet die Registrierung nur noch im **Erststart** an; der erste Benutzer wird automatisch Admin, bestehende Installationen erhalten den ältesten Benutzer als Admin. Gesperrte Konten können sich nicht anmelden und verlieren laufende Sessions sofort. Schutzregeln verhindern das Selbst-Blockieren/-Löschen/-Degradieren und das Entfernen des letzten Admins. Backend: neue Spalten `is_admin`/`is_active`, `AdminUser`-Guard, Admin-Endpunkte unter `/api/users`. Registrierung ist in Produktion geschlossen (`ALLOW_PUBLIC_REGISTRATION=false`, gesetzt in den Produktions-Compose-Dateien), in Entwicklung/Tests offen.",
+        "details": []
+      },
+      {
         "title": "Dependency-Updates (`#417`)",
         "type": "chore",
         "typeLabel": "DevOps / Tooling",

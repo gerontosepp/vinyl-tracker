@@ -13,10 +13,7 @@ fn ring_provider() -> rustls::crypto::CryptoProvider {
 pub fn ensure_crypto_provider() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
-        if ring_provider()
-            .install_default()
-            .is_err()
-        {
+        if ring_provider().install_default().is_err() {
             // Another provider won the race; it stays in charge, but make the mismatch visible
             tracing::warn!("A rustls crypto provider was already installed; not installing ring");
         }

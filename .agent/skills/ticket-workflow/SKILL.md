@@ -72,23 +72,32 @@ Apply the mandatory project rules defined in `.agent/rules/`:
 
 Before requesting user verification, all tests must pass locally:
 
-1. **Backend Formatting, Tests & Linter**:
+1. **Backend Formatting, Tests, Coverage & Linter**:
    ```bash
    cargo fmt --manifest-path backend/Cargo.toml --all -- --check
    cargo test --manifest-path backend/Cargo.toml
+   cargo llvm-cov --manifest-path backend/Cargo.toml --summary-only --fail-under-lines 80
    cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
    ```
    - Add/update unit and integration tests for all modified logic.
-   - Fix formatting issues with `cargo fmt --manifest-path backend/Cargo.toml` if needed.
+   - Fix formatting issues with `cargo fmt --manifest-path backend/Cargo.toml --all` if needed.
 
-2. **Frontend Tests & Build**:
+2. **MCP Server Checks** (if `mcp/` or `backend/crates/` changed):
+   ```bash
+   cargo fmt --manifest-path mcp/Cargo.toml --all -- --check
+   cargo test --manifest-path mcp/Cargo.toml
+   cargo clippy --manifest-path mcp/Cargo.toml --all-targets -- -D warnings
+   ```
+
+3. **Frontend Lint, Tests & Build**:
    ```bash
    cd frontend
+   npm run lint
    npm test -- --watch=false --coverage
    npm run build
    cd ..
    ```
-   - Ensure all Vitest tests pass, coverage stays >= 80 % and zero TypeScript errors exist.
+   - Ensure ESLint passes, all Vitest tests pass, coverage stays >= 80 % and zero TypeScript errors exist.
 
 ---
 

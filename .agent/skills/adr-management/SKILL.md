@@ -14,7 +14,7 @@ This skill defines the standardized procedure for authoring, maintaining, and in
 ## 1. When to Write an ADR
 
 An ADR must be created whenever a significant technical or architectural decision is made, including:
-- **Framework & Technology Selection**: Adopting, replacing, or removing core libraries, frameworks, or engines (e.g. Axum, Angular, SQLx, SQLite/PostgreSQL, Roon MOO).
+- **Framework & Technology Selection**: Adopting, replacing, or removing core libraries, frameworks, or engines (e.g. Axum, Angular, SQLx, PostgreSQL, Roon MOO).
 - **Security & Data Protection**: Encryption mechanisms (e.g. AEAD AES-256-GCM), token management, SSRF protection, authentication, CORS policies.
 - **Cross-Cutting Concerns & Patterns**: Error handling (RFC 7807), caching strategies (Moka, client cache), rate limiting (Governor), state management (Signals).
 - **External System Integrations**: Protocols and data flow for hardware scanners (HID Keyboard Wedge), Discogs API, Roon WebSocket, Model Context Protocol (rmcp).
@@ -40,7 +40,7 @@ List existing ADRs to find the next sequential 4-digit number:
 ```bash
 ls -1 docs/adr/[0-9][0-9][0-9][0-9]-*.md | sort | tail -n 1
 ```
-For example, if the latest is `docs/adr/0013-...`, the next is `0014`.
+For example, if the latest is `docs/adr/0027-...`, the next is `0028`.
 
 ### Step 2: Create the ADR Document
 Create `docs/adr/XXXX-<kebab-case-titel>.md` using the standard MADR/Nygard structure:

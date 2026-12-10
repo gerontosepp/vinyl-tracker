@@ -33,10 +33,13 @@ cd ..
 ### Backend Validation
 After updating [`backend/Cargo.toml`](../../../backend/Cargo.toml) or [`mcp/Cargo.toml`](../../../mcp/Cargo.toml):
 ```bash
+./scripts/check-toolchain.sh   # if Rust toolchain/rust-version changed
 cd backend
+cargo fmt --all -- --check
 cargo test
 cargo clippy --all-targets -- -D warnings
 cd ../mcp
+cargo fmt --all -- --check
 cargo test
 cargo clippy --all-targets -- -D warnings
 cd ..
@@ -74,7 +77,9 @@ cd ..
 ### Frontend Validation
 ```bash
 cd frontend
-# Ensure application builds cleanly
+# Ensure linting, unit tests (>= 80% coverage), and production build pass
+npm run lint
+npm test -- --watch=false --coverage
 npm run build
 cd ..
 ```
@@ -88,9 +93,12 @@ docker compose build
 
 ## 4. Documentation & Commit
 
-1. Record updated libraries in [`docs/Release-Info.md`](../../../docs/Release-Info.md).
+1. Record updated libraries under `## Unreleased` in [`docs/Release-Info.md`](../../../docs/Release-Info.md) and sync the frontend release data:
+   ```bash
+   node scripts/sync-release-info.js
+   ```
 2. Commit with Conventional Commits:
    ```bash
-   git add backend/Cargo.toml backend/Cargo.lock mcp/Cargo.toml mcp/Cargo.lock frontend/package.json frontend/package-lock.json docs/Release-Info.md
-   git commit -m "chore: update backend and frontend project dependencies"
+   git add backend/Cargo.toml backend/Cargo.lock mcp/Cargo.toml mcp/Cargo.lock frontend/package.json frontend/package-lock.json docs/Release-Info.md frontend/src/app/core/constants/release-info.data.ts frontend/public/assets/release-info.json
+   git commit -m "chore(deps): update frontend, backend and MCP dependencies"
    ```

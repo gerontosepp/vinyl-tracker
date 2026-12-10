@@ -18,7 +18,7 @@ Use [`deploy_proxmox.sh`](../../../scripts/deploy_proxmox.sh) for automated roll
 ./scripts/deploy_proxmox.sh
 
 # Or deploy a pinned release tag:
-./scripts/deploy_proxmox.sh v0.2.1
+./scripts/deploy_proxmox.sh v1.15.0
 ```
 
 The script automatically:
@@ -39,6 +39,8 @@ Before running in production, verify the following configuration values:
 | `VINYL_ENCRYPTION_SALT` | Valid hex string (e.g. 16/32 chars) | Salt for PBKDF2 key derivation |
 | `JWT_SECRET` | ≥ 32 characters | HMAC-SHA256 signature key for auth cookies / tokens |
 | `CORS_ALLOWED_ORIGINS` | e.g. `https://vinyl.example.com` | Allowed browser origins |
+| `TRUSTED_PROXIES` | CIDR list (default `172.16.0.0/12,192.168.0.0/16`) | Trusted reverse-proxy CIDRs for `X-Forwarded-For` |
+| `ALLOW_PUBLIC_REGISTRATION` | `false` (default in prod) | Keeps public self-registration first-run-only (admin manages users) |
 | `IMAGE_TAG` | `latest` or `vX.Y.Z` | Controls image version pulled from registry |
 | `REGISTRY_PREFIX` | `ghcr.io/gerontosepp/` | Container registry prefix |
 
@@ -47,7 +49,7 @@ Before running in production, verify the following configuration values:
 > **Critical Note:** Mobile browsers require a **Secure Context (`HTTPS`)** to grant camera access for barcode scanning. Deploying behind a reverse proxy is mandatory for mobile scanner usage.
 
 ### Nginx Proxy Manager (NPM) Setup:
-1. **Proxy Host**: Forward domain (e.g., `vinyl.yourdomain.de`) to the Proxmox VM/LXC internal IP on port `80`.
+1. **Proxy Host**: Forward domain (e.g., `vinyl.yourdomain.de`) to the Proxmox VM/LXC internal IP on port `8082` (mapped to container port `80` in `docker/docker-compose.registry.yml`).
 2. **Websockets**: Enable Websockets support.
 3. **SSL**: Request Let's Encrypt certificate with "Force SSL" enabled.
 
@@ -79,6 +81,6 @@ docker compose --env-file .env -f docker/docker-compose.registry.yml restart
 
 To run CI builds and integration tests locally on Proxmox rather than relying on GitHub-hosted queues:
 - Template: [`docker/docker-compose.runner.yml`](../../../docker/docker-compose.runner.yml)
-- Image: `myoung34/github-runner:ubuntu-noble` (Ubuntu 24.04 LTS for modern Playwright & JDK 25)
-- Docker socket (`/var/run/docker.sock`) is mounted to support Testcontainers and container builds.
+- Image: `myoung34/github-runner:ubuntu-noble` (Ubuntu 24.04 LTS for modern Playwright, Node 24, and Rust CI)
+- Docker socket (`/var/run/docker.sock`) is mounted to run ephemeral PostgreSQL test containers and multi-arch container builds.
 

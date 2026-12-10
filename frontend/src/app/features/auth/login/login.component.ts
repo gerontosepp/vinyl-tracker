@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { APP_VERSION } from '../../../core/constants/release-info.data';
-import { getErrorStatus } from '../../../core/utils/error';
+import { getErrorDetail, getErrorStatus } from '../../../core/utils/error';
 
 @Component({
   selector: 'app-login',
@@ -122,8 +122,14 @@ export class LoginComponent {
       await this.authService.login(this.username, this.password);
       this.router.navigate(['/']);
     } catch (err) {
-      if (getErrorStatus(err) === 429) {
+      const status = getErrorStatus(err);
+      if (status === 429) {
         this.error.set('Too many attempts. Please wait a minute and try again.');
+      } else if (status === 403) {
+        // e.g. a blocked account: surface the backend's reason instead of a generic message.
+        this.error.set(
+          getErrorDetail(err) ?? 'Login failed. Please check your username/password.'
+        );
       } else {
         this.error.set('Login failed. Please check your username/password.');
       }

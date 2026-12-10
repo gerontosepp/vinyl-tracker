@@ -13,33 +13,48 @@ use sqlx::PgPool;
 pub struct UserService;
 
 impl UserService {
-    /// Loads a user by id; `NotFound` when it does not exist.
-    async fn fetch_by_id(pool: &PgPool, id: i64) -> Result<AppUser, AppError> {
+    /// Fixed advisory-lock keys so admin mutations and first-run registrations serialize.
+    const ADMIN_MUTATION_LOCK: i64 = 0x419_0420;
+    const REGISTER_LOCK: i64 = 0x419_0421;
+
+    /// Loads a user by id inside an open transaction; `NotFound` when it does not exist.
+    async fn fetch_by_id_on(conn: &mut sqlx::PgConnection, id: i64) -> Result<AppUser, AppError> {
         sqlx::query_as::<_, AppUser>(concat!(
             "SELECT ",
             crate::app_user_columns!(),
             " FROM app_user WHERE id = $1"
         ))
         .bind(id)
-        .fetch_optional(pool)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(AppError::Database)?
         .ok_or_else(|| AppError::NotFound("User not found".to_string()))
     }
 
-    /// Number of active administrators – used to protect the last one.
-    async fn active_admin_count(pool: &PgPool) -> Result<i64, AppError> {
+    /// Serializes admin mutations and returns the current number of active admins.
+    ///
+    /// Call this at the start of a transaction that may remove/demote an admin, so two
+    /// concurrent requests cannot both pass the "last admin" check.
+    async fn lock_admins_and_count(conn: &mut sqlx::PgConnection) -> Result<i64, AppError> {
+        sqlx::query("SELECT pg_advisory_xact_lock($1)")
+            .bind(Self::ADMIN_MUTATION_LOCK)
+            .execute(&mut *conn)
+            .await
+            .map_err(AppError::Database)?;
         sqlx::query_scalar(
             "SELECT COUNT(*) FROM app_user WHERE is_admin = TRUE AND is_active = TRUE",
         )
-        .fetch_one(pool)
+        .fetch_one(&mut *conn)
         .await
         .map_err(AppError::Database)
     }
 
     /// Rejects removing/demoting the last remaining active administrator.
-    async fn ensure_not_last_active_admin(pool: &PgPool, target: &AppUser) -> Result<(), AppError> {
-        if target.is_admin && target.is_active && Self::active_admin_count(pool).await? <= 1 {
+    fn ensure_not_last_active_admin(
+        target: &AppUser,
+        active_admin_count: i64,
+    ) -> Result<(), AppError> {
+        if target.is_admin && target.is_active && active_admin_count <= 1 {
             return Err(AppError::Conflict(
                 "The last administrator cannot be blocked, deleted or demoted".to_string(),
             ));
@@ -84,9 +99,20 @@ impl UserService {
             ));
         }
 
+        let hashed_password = bcrypt::hash(&password, 10)
+            .map_err(|e| AppError::Internal(format!("Failed to hash password: {e}")))?;
+
+        // Serialize first-run registration so two concurrent requests cannot both become admin.
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
+        sqlx::query("SELECT pg_advisory_xact_lock($1)")
+            .bind(Self::REGISTER_LOCK)
+            .execute(&mut *tx)
+            .await
+            .map_err(AppError::Database)?;
+
         // Public registration is first-run only unless explicitly enabled (tests/dev).
         let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM app_user")
-            .fetch_one(pool)
+            .fetch_one(&mut *tx)
             .await
             .map_err(AppError::Database)?;
         if user_count > 0 && !config.allow_public_registration {
@@ -101,16 +127,13 @@ impl UserService {
         let exists: bool =
             sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app_user WHERE username = $1)")
                 .bind(username)
-                .fetch_one(pool)
+                .fetch_one(&mut *tx)
                 .await
                 .map_err(AppError::Database)?;
 
         if exists {
             return Err(AppError::Conflict("Username already taken".to_string()));
         }
-
-        let hashed_password = bcrypt::hash(&password, 10)
-            .map_err(|e| AppError::Internal(format!("Failed to hash password: {e}")))?;
 
         let user = sqlx::query_as::<_, AppUser>(concat!(
             "INSERT INTO app_user (username, password, is_admin, is_active)
@@ -121,9 +144,11 @@ impl UserService {
         .bind(username)
         .bind(hashed_password)
         .bind(is_first_admin)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(AppError::Database)?;
+
+        tx.commit().await.map_err(AppError::Database)?;
 
         let token = generate_token(
             &user.username,
@@ -370,7 +395,10 @@ impl UserService {
         target_id: i64,
         payload: UpdateUserRequestDto,
     ) -> Result<UserAdminDto, AppError> {
-        let target = Self::fetch_by_id(pool, target_id).await?;
+        // Serialize with other admin mutations so the last-admin check cannot race.
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
+        let active_admin_count = Self::lock_admins_and_count(&mut tx).await?;
+        let target = Self::fetch_by_id_on(&mut tx, target_id).await?;
 
         // Username change: validate and enforce uniqueness (excluding the target itself).
         let final_username = match payload.username.as_deref().map(str::trim) {
@@ -386,7 +414,7 @@ impl UserService {
                     )
                     .bind(name)
                     .bind(target_id)
-                    .fetch_one(pool)
+                    .fetch_one(&mut *tx)
                     .await
                     .map_err(AppError::Database)?;
                     if taken {
@@ -409,7 +437,7 @@ impl UserService {
                 target_id,
                 "remove administrator rights from",
             )?;
-            Self::ensure_not_last_active_admin(pool, &target).await?;
+            Self::ensure_not_last_active_admin(&target, active_admin_count)?;
         }
 
         let updated = sqlx::query_as::<_, AppUser>(concat!(
@@ -419,9 +447,11 @@ impl UserService {
         .bind(final_username)
         .bind(final_is_admin)
         .bind(target_id)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(AppError::Database)?;
+
+        tx.commit().await.map_err(AppError::Database)?;
 
         Ok(updated.to_admin_dto())
     }
@@ -433,18 +463,21 @@ impl UserService {
         target_id: i64,
         active: bool,
     ) -> Result<(), AppError> {
-        let target = Self::fetch_by_id(pool, target_id).await?;
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
+        let active_admin_count = Self::lock_admins_and_count(&mut tx).await?;
+        let target = Self::fetch_by_id_on(&mut tx, target_id).await?;
         if !active {
             Self::ensure_not_self(acting_admin_id, target_id, "block")?;
-            Self::ensure_not_last_active_admin(pool, &target).await?;
+            Self::ensure_not_last_active_admin(&target, active_admin_count)?;
         }
 
         sqlx::query("UPDATE app_user SET is_active = $1 WHERE id = $2")
             .bind(active)
             .bind(target_id)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .map_err(AppError::Database)?;
+        tx.commit().await.map_err(AppError::Database)?;
         Ok(())
     }
 
@@ -481,19 +514,19 @@ impl UserService {
         target_id: i64,
         confirm_username: &str,
     ) -> Result<(), AppError> {
-        let target = Self::fetch_by_id(pool, target_id).await?;
+        // Everything runs in one transaction; on any failure nothing is deleted.
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
+        let active_admin_count = Self::lock_admins_and_count(&mut tx).await?;
+        let target = Self::fetch_by_id_on(&mut tx, target_id).await?;
 
         Self::ensure_not_self(acting_admin_id, target_id, "delete")?;
-        Self::ensure_not_last_active_admin(pool, &target).await?;
+        Self::ensure_not_last_active_admin(&target, active_admin_count)?;
 
         if confirm_username.trim() != target.username {
             return Err(AppError::BadRequest(
                 "Confirmation does not match the username".to_string(),
             ));
         }
-
-        // Everything runs in one transaction; on any failure nothing is deleted.
-        let mut tx = pool.begin().await.map_err(AppError::Database)?;
 
         // The user's own collection and listening history (also cascade, but explicit here).
         sqlx::query("DELETE FROM collection_item WHERE user_id = $1")

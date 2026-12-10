@@ -12,7 +12,15 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
-    "items": []
+    "items": [
+      {
+        "title": "Härtung der Benutzerverwaltung (`#424`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Follow-up zum Code-Review. (1) Der „letzte Admin\"-Schutz ist jetzt atomar – `update_user`, `set_active` und `delete_user` serialisieren Prüfung und Schreibvorgang über einen PostgreSQL-Advisory-Lock in einer Transaktion, sodass zwei Admins sich nicht mehr gleichzeitig gegenseitig degradieren/blockieren können. (2) Die Erststart-Registrierung ist ebenfalls atomar (Advisory-Lock), sodass zwei parallele Erst-Registrierungen nicht beide Admin werden. (3) `UserResponseDto.isAdmin`/`isActive` sind `#[serde(default)]` – ein neueres MCP-Binary bleibt mit einem älteren Backend kompatibel. (4) Der Login zeigt bei gesperrten Konten (HTTP 403) den Backend-Grund statt einer generischen Meldung.",
+        "details": []
+      }
+    ]
   },
   {
     "version": "v1.15.0",

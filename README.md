@@ -76,8 +76,10 @@ The project follows a modern containerized micro-architecture:
 ## Deployment & Running
 
 ### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
+- Docker Engine with Docker Compose installed and running ([OrbStack](https://orbstack.dev/) on macOS, Docker Engine on Linux).
 - [mkcert](https://github.com/FiloSottile/mkcert) for local SSL certificates (required for webcam access).
+
+**Automated development setup (macOS / Linux):** `./scripts/setup-dev-tools.sh` installs all required CLI tools (Git, OrbStack with Docker Compose on macOS, mkcert, OpenSSL, GitHub CLI, jq, Node.js 24, the pinned Rust toolchain with `rustfmt`/`clippy`/`cargo-llvm-cov` and Playwright Chromium) and prepares `.env`, local HTTPS certificates and frontend dependencies. Use `--check` to only verify the installation, `--no-project` to skip project-local setup or `--skip-docker` to skip Docker.
 
 ### 1. Setup Local SSL (One-time setup)
 
@@ -119,7 +121,7 @@ The application requires environment variables for configuration (database crede
     | `VINYL_ENCRYPTION_PASSWORD` / `VINYL_ENCRYPTION_SALT` | insecure built-in dev values | Key material for encrypting Discogs tokens (AES-256-GCM). **Set in production**; changing them makes stored tokens unreadable. |
     | `APP_ENV` (alias `ENVIRONMENT`) | `development` | `production` enables `Secure` cookies by default and rejects the dev `JWT_SECRET`. |
     | `HOST` / `PORT` | `0.0.0.0` / `8080` | Bind address of the backend. |
-    | `DATABASE_URL` | built from `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST` (`127.0.0.1`), `POSTGRES_PORT` (`5432`) | PostgreSQL connection. The default host is the IPv4 address `127.0.0.1`, not `localhost` (which resolves to `::1` first and can stall connects on macOS with Docker Desktop, #340). With a PostgreSQL that listens only on IPv6 or on a socket, set `POSTGRES_HOST` or `DATABASE_URL` explicitly. |
+    | `DATABASE_URL` | built from `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST` (`127.0.0.1`), `POSTGRES_PORT` (`5432`) | PostgreSQL connection. The default host is the IPv4 address `127.0.0.1`, not `localhost` (which resolves to `::1` first and can stall connects on macOS with Docker, #340). With a PostgreSQL that listens only on IPv6 or on a socket, set `POSTGRES_HOST` or `DATABASE_URL` explicitly. |
     | `DATABASE_MAX_CONNECTIONS` / `DATABASE_MIN_CONNECTIONS` | `20` / `5` | Connection pool size. |
     | `DATABASE_ACQUIRE_TIMEOUT_SECS` / `DATABASE_IDLE_TIMEOUT_SECS` | `5` / `600` | Pool timeouts. |
     | `DATABASE_CONNECT_RETRIES` / `DATABASE_CONNECT_RETRY_INTERVAL_SECS` | `15` / `2` | Connection retries at startup. |

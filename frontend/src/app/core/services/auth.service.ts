@@ -5,6 +5,7 @@ import { ToastService } from './toast.service';
 import { User } from '../types';
 import { getErrorMessage } from '../utils/error';
 import { firstValueFrom } from 'rxjs';
+import { WebAuthnService } from './webauthn.service';
 
 const AUTH_TOKEN_KEY = 'vinyl_auth_token';
 
@@ -14,6 +15,7 @@ const AUTH_TOKEN_KEY = 'vinyl_auth_token';
 export class AuthService {
   private readonly apiService = inject(ApiService);
   private readonly toastService = inject(ToastService);
+  private readonly webAuthn = inject(WebAuthnService);
 
   readonly user = signal<User | null>(null);
   /** Runs while a login/register/update request is in flight; gates the form buttons. */
@@ -65,6 +67,30 @@ export class AuthService {
     this.isLoading.set(true);
     try {
       const userData = await firstValueFrom(this.apiService.loginUser(username, password));
+      if (userData?.token) {
+        localStorage.setItem(AUTH_TOKEN_KEY, userData.token);
+      }
+      this.user.set(userData);
+      if (userData.discogsUsername) {
+        this.performSync().catch(console.error);
+      }
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  /**
+   * Usernameless passkey login: requests a one-time challenge, lets the browser pick a
+   * discoverable credential and exchanges the signed assertion for a session.
+   */
+  async loginWithPasskey(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      const challenge = await firstValueFrom(this.apiService.startPasskeyLogin());
+      const assertion = await this.webAuthn.authenticate(challenge.options);
+      const userData = await firstValueFrom(
+        this.apiService.finishPasskeyLogin(challenge.challengeId, assertion)
+      );
       if (userData?.token) {
         localStorage.setItem(AUTH_TOKEN_KEY, userData.token);
       }

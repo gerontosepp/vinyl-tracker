@@ -34,6 +34,7 @@ Als Format dient der bewährte Standard für Architecture Decision Records (ange
 | [ADR-0022](0022-label-erkennung-in-der-app-ueber-openrouter.md) | 2026-10-23 | Label-Erkennung in der App über OpenRouter | `Accepted` |
 | [ADR-0026](0026-anbieterunabhaengige-ki-verbindungen.md) | 2026-11-13 | Anbieterunabhängige KI-Verbindungen (OpenAI-kompatibler Client mit Presets, eine Standard-Verbindung) | `Accepted` |
 | [ADR-0027](0027-benutzerverwaltung-mit-admin-rolle.md) | 2026-12-08 | Benutzerverwaltung mit Admin-Rolle, Sperrstatus und Erststart-Setup | `Accepted` |
+| [ADR-0028](0028-passkeys-webauthn-fuer-passwortlosen-login.md) | 2026-12-19 | Passkeys (WebAuthn) für passwortlosen Login | `Accepted` |
 
 ---
 

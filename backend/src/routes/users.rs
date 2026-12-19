@@ -7,13 +7,20 @@ use crate::{
             AiConnectionDto, AiConnectionTestDto, AiModelsDto, AiPresetDto, SaveAiConnectionRequest,
         },
         label_photo::{OpenRouterSettingsDto, UpdateOpenRouterSettingsRequest},
+        passkey::{
+            AdminResetPasskeysDto, DeletePasskeyRequest, PasskeyChallengeDto, PasskeyDto,
+            PasskeyLoginFinishRequest, RegisterPasskeyFinishRequest, RegisterPasskeyStartRequest,
+        },
         user::{
             AdminResetPasswordRequestDto, CreateUserRequestDto, DeleteUserRequestDto,
             LoginRequestDto, RegisterRequestDto, ResetPasswordRequestDto, SetupStatusDto,
             UpdateDiscogsRequestDto, UpdateUserRequestDto, UserAdminDto,
         },
     },
-    services::{ai_connection_service::AiConnectionService, user_service::UserService},
+    services::{
+        ai_connection_service::AiConnectionService, passkey_service::PasskeyService,
+        user_service::UserService,
+    },
     state::AppState,
 };
 use axum::{
@@ -22,7 +29,7 @@ use axum::{
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::{get, patch, post, put},
+    routing::{delete, get, patch, post, put},
 };
 use std::net::{IpAddr, SocketAddr};
 
@@ -376,6 +383,119 @@ pub async fn delete_user_handler(
     Ok(StatusCode::NO_CONTENT)
 }
 
+// -- Passkeys (WebAuthn) ---------------------------------------------------
+
+pub async fn passkey_login_start_handler(
+    State(state): State<AppState>,
+) -> Result<Json<PasskeyChallengeDto>, AppError> {
+    Ok(Json(
+        PasskeyService::start_login(&state.webauthn, &state.passkey_challenges).await?,
+    ))
+}
+
+pub async fn passkey_login_finish_handler(
+    State(state): State<AppState>,
+    Extension(ClientIp(client_ip)): Extension<ClientIp>,
+    Json(payload): Json<PasskeyLoginFinishRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let outcome = PasskeyService::finish_login(
+        &state.pool,
+        &state.config,
+        &state.webauthn,
+        &state.passkey_challenges,
+        payload,
+    )
+    .await
+    .inspect_err(|e| log_auth_failure("passkey login", "", client_ip, e))?;
+    tracing::info!(
+        "User {:?} logged in with a passkey from {client_ip}",
+        outcome.username
+    );
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::SET_COOKIE,
+        make_auth_cookie(&state.config, &outcome.token),
+    );
+    Ok((StatusCode::OK, headers, Json(outcome.dto)))
+}
+
+pub async fn passkey_register_start_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Json(payload): Json<RegisterPasskeyStartRequest>,
+) -> Result<Json<PasskeyChallengeDto>, AppError> {
+    Ok(Json(
+        PasskeyService::start_registration(
+            &state.pool,
+            &state.webauthn,
+            &state.passkey_challenges,
+            &user,
+            &payload.password,
+        )
+        .await?,
+    ))
+}
+
+pub async fn passkey_register_finish_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Json(payload): Json<RegisterPasskeyFinishRequest>,
+) -> Result<(StatusCode, Json<PasskeyDto>), AppError> {
+    let dto = PasskeyService::finish_registration(
+        &state.pool,
+        &state.webauthn,
+        &state.passkey_challenges,
+        user.id,
+        payload,
+    )
+    .await?;
+    tracing::info!(
+        "User {:?} registered passkey {:?} (id {})",
+        user.username,
+        dto.name,
+        dto.id
+    );
+    Ok((StatusCode::CREATED, Json(dto)))
+}
+
+pub async fn list_passkeys_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+) -> Result<Json<Vec<PasskeyDto>>, AppError> {
+    Ok(Json(PasskeyService::list(&state.pool, user.id).await?))
+}
+
+pub async fn delete_passkey_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<i64>,
+    Json(payload): Json<DeletePasskeyRequest>,
+) -> Result<StatusCode, AppError> {
+    PasskeyService::delete(&state.pool, &user, id, payload).await?;
+    tracing::info!("User {:?} removed passkey id {id}", user.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn admin_reset_passkeys_handler(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> Result<Json<AdminResetPasskeysDto>, AppError> {
+    // Self-service requires the password re-auth flow in the settings; admins must not bypass it.
+    if id == admin.id {
+        return Err(AppError::BadRequest(
+            "Remove your own passkeys in the settings with password confirmation".to_string(),
+        ));
+    }
+    let removed = PasskeyService::admin_reset(&state.pool, id).await?;
+    tracing::info!(
+        "Admin {:?} reset {removed} passkey(s) of user id {id}",
+        admin.username
+    );
+    Ok(Json(AdminResetPasskeysDto { removed }))
+}
+
 pub async fn logout_handler(State(state): State<AppState>) -> impl IntoResponse {
     let mut headers = HeaderMap::new();
     headers.insert(header::SET_COOKIE, make_clearing_cookie(&state.config));
@@ -391,6 +511,16 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/register", post(register_handler))
         .route("/login", post(login_handler))
         .route("/reset-password", post(reset_password_handler))
+        .route("/passkeys/login/start", post(passkey_login_start_handler))
+        .route("/passkeys/login/finish", post(passkey_login_finish_handler))
+        .route(
+            "/passkeys/register/start",
+            post(passkey_register_start_handler),
+        )
+        .route(
+            "/passkeys/register/finish",
+            post(passkey_register_finish_handler),
+        )
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             auth_rate_limit_middleware,
@@ -407,6 +537,9 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/{id}/block", post(block_user_handler))
         .route("/{id}/unblock", post(unblock_user_handler))
         .route("/{id}/reset-password", post(admin_reset_password_handler))
+        .route("/{id}/passkeys", delete(admin_reset_passkeys_handler))
+        .route("/passkeys", get(list_passkeys_handler))
+        .route("/passkeys/{id}", delete(delete_passkey_handler))
         .route("/me", get(get_me_handler))
         .route("/me/discogs", put(update_discogs_handler))
         .route(

@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "Passkeys (WebAuthn, `#429`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Passwortloser Login mit Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel. Der Login-Screen bietet „Sign in with passkey\" (entdeckbare Passkeys, ohne Username-Eingabe); das Passwort-Login bleibt als Rückfallweg. In **Einstellungen → Passkeys** lassen sich bis zu 20 Passkeys anlegen und entfernen – Hinzufügen und Entfernen verlangen eine erneute Passwort-Bestätigung. Admins können die Passkeys anderer Benutzer in der Benutzerverwaltung zurücksetzen. Neue Migration (`20_add_passkeys.sql`), Konfiguration über `WEBAUTHN_RP_ID`/`WEBAUTHN_RP_ORIGIN`/`WEBAUTHN_RP_NAME` (Produktion: eigene HTTPS-Domain), neue Abhängigkeiten `webauthn-rs` und `@simplewebauthn/browser`, ADR-0028.",
+        "details": []
+      },
+      {
         "title": "Härtung der Benutzerverwaltung (`#424`)",
         "type": "feat",
         "typeLabel": "Feature",

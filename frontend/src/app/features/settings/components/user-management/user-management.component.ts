@@ -157,6 +157,14 @@ import { getErrorMessage } from '../../../../core/utils/error';
                   >
                     {{ 'settings.usersEdit' | translate }}
                   </button>
+                  <button
+                    type="button"
+                    (click)="resetPasskeys(u)"
+                    data-testid="reset-passkeys"
+                    class="text-xs px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 cursor-pointer"
+                  >
+                    {{ 'settings.usersResetPasskeys' | translate }}
+                  </button>
                 }
                 <button
                   type="button"
@@ -369,6 +377,25 @@ export class UserManagementComponent {
       this.toast.showToast(this.language.translate('settings.usersPasswordSet'), 'success');
     } catch (error) {
       this.toast.showToast(getErrorMessage(error, 'Failed to reset password.'), 'error');
+    }
+  }
+
+  async resetPasskeys(user: UserAdmin): Promise<void> {
+    try {
+      const result = await firstValueFrom(this.api.resetUserPasskeys(user.id));
+      if (result.removed > 0) {
+        this.toast.showToast(
+          this.language.translate('passkeys.adminResetMsg', { count: result.removed }),
+          'success'
+        );
+      } else {
+        this.toast.showToast(this.language.translate('passkeys.adminResetNone'), 'success');
+      }
+    } catch (error) {
+      this.toast.showToast(
+        getErrorMessage(error, this.language.translate('passkeys.adminResetError')),
+        'error'
+      );
     }
   }
 

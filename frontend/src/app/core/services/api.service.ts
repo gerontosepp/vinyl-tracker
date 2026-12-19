@@ -8,6 +8,9 @@ import {
   User,
   UserAdmin,
   SetupStatus,
+  PasskeyInfo,
+  PasskeyChallenge,
+  ResetPasskeysResult,
   AnalyticsTopRecord,
   AnalyticsTopArtist,
   ResetResult,
@@ -243,6 +246,52 @@ export class ApiService {
 
   resetPassword(username: string, newPassword: string, discogsToken: string): Observable<User> {
     return this.http.post<User>(`${this.baseUrl}/users/reset-password`, { username, newPassword, discogsToken });
+  }
+
+  /** Starts a usernameless passkey login; returns the WebAuthn request options. */
+  startPasskeyLogin(): Observable<PasskeyChallenge> {
+    return this.http.post<PasskeyChallenge>(`${this.baseUrl}/users/passkeys/login/start`, {});
+  }
+
+  finishPasskeyLogin(challengeId: string, credential: unknown): Observable<User> {
+    return this.http.post<User>(`${this.baseUrl}/users/passkeys/login/finish`, {
+      challengeId,
+      credential,
+    });
+  }
+
+  listPasskeys(): Observable<PasskeyInfo[]> {
+    return this.http.get<PasskeyInfo[]>(`${this.baseUrl}/users/passkeys`);
+  }
+
+  /** Re-authenticates with the current password before enrolling a new passkey. */
+  startPasskeyRegistration(password: string): Observable<PasskeyChallenge> {
+    return this.http.post<PasskeyChallenge>(`${this.baseUrl}/users/passkeys/register/start`, {
+      password,
+    });
+  }
+
+  finishPasskeyRegistration(
+    challengeId: string,
+    name: string | undefined,
+    credential: unknown
+  ): Observable<PasskeyInfo> {
+    return this.http.post<PasskeyInfo>(`${this.baseUrl}/users/passkeys/register/finish`, {
+      challengeId,
+      name,
+      credential,
+    });
+  }
+
+  deletePasskey(id: number, password: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/users/passkeys/${id}`, {
+      body: { password },
+    });
+  }
+
+  /** Admin action for a lost device: removes all passkeys of a user. */
+  resetUserPasskeys(id: number): Observable<ResetPasskeysResult> {
+    return this.http.delete<ResetPasskeysResult>(`${this.baseUrl}/users/${id}/passkeys`);
   }
 
   logoutUser(): Observable<void> {

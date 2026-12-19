@@ -21,6 +21,8 @@ export const resetSessionExpiryThrottle = (): void => {
 const isPublicAuthEndpoint = (url: string): boolean => {
   return (
     url.includes('/api/users/login') ||
+    url.includes('/api/users/passkeys/login/start') ||
+    url.includes('/api/users/passkeys/login/finish') ||
     url.includes('/api/users/register') ||
     url.includes('/api/users/reset-password') ||
     url.includes('/api/users/setup-status') ||

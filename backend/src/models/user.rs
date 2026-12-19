@@ -6,7 +6,7 @@ pub use vinyl_api_types::user::{LoginRequestDto, UserResponseDto};
 #[macro_export]
 macro_rules! app_user_columns {
     () => {
-        "id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active"
+        "id, username, password, discogs_username, discogs_token, roon_host, roon_port, roon_zone_id, roon_zone_name, roon_token, is_admin, is_active, webauthn_user_id"
     };
 }
 
@@ -24,6 +24,8 @@ pub struct AppUser {
     pub roon_token: Option<String>,
     pub is_admin: bool,
     pub is_active: bool,
+    /// Immutable WebAuthn user handle (`user.id`); never contains personal data.
+    pub webauthn_user_id: sqlx::types::Uuid,
 }
 
 #[derive(Debug, Deserialize)]

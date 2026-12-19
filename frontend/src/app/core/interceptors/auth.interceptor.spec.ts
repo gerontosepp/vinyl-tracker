@@ -128,6 +128,17 @@ describe('authInterceptor', () => {
     expect(mockAuthService.clearSession).not.toHaveBeenCalled();
   });
 
+  it('should not redirect or clear session on 401/403 for the public passkey login endpoints', () => {
+    httpClient.post('/api/users/passkeys/login/finish', {}).subscribe({ error: () => { } });
+
+    const req = httpMock.expectOne('/api/users/passkeys/login/finish');
+    req.flush('Passkey login failed', { status: 401, statusText: 'Unauthorized' });
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(mockToastService.showToast).not.toHaveBeenCalled();
+    expect(mockAuthService.clearSession).not.toHaveBeenCalled();
+  });
+
   it('should not redirect or clear session on 401/403 for public register endpoint', () => {
     httpClient.post('/api/users/register', { username: 'test', password: 'pwd' }).subscribe({ error: () => { } });
 

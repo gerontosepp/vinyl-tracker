@@ -109,6 +109,8 @@ async fn test_fresh_database_applies_all_migrations_idempotently() {
     assert!(db.column_exists("manual_record_alias", "instance_id").await);
     assert!(db.column_exists("ai_connection", "base_url").await);
     assert!(db.column_exists("label_photo", "identify_provider").await);
+    assert!(db.column_exists("app_user", "webauthn_user_id").await);
+    assert!(db.column_exists("webauthn_credential", "passkey").await);
 
     run_migrations(&db.pool)
         .await
@@ -192,6 +194,62 @@ async fn test_ai_connection_migration_backfills_openrouter_settings() {
     .unwrap();
     assert_eq!(model_only.0, "only/model");
     assert!(model_only.1.is_none());
+
+    db.drop().await;
+}
+
+#[tokio::test]
+async fn test_passkey_migration_assigns_unique_user_handles() {
+    let db = TestDatabase::create().await;
+    partial_migrator(19).run(&db.pool).await.unwrap();
+
+    sqlx::query("INSERT INTO app_user (username, password) VALUES ('legacy_a', 'hash')")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO app_user (username, password) VALUES ('legacy_b', 'hash')")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    run_migrations(&db.pool).await.unwrap();
+
+    let handles: Vec<sqlx::types::Uuid> =
+        sqlx::query_scalar("SELECT webauthn_user_id FROM app_user ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(handles.len(), 2);
+    assert_ne!(handles[0], handles[1]);
+    assert!(
+        db.column_exists("webauthn_credential", "credential_id")
+            .await
+    );
+
+    // Deleting a user cascades to their passkeys.
+    let user_id: i64 = sqlx::query_scalar("SELECT id FROM app_user WHERE username = 'legacy_a'")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO webauthn_credential (user_id, credential_id, passkey, name)
+         VALUES ($1, $2, '{}'::jsonb, 'Test')",
+    )
+    .bind(user_id)
+    .bind(vec![1u8, 2, 3])
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM webauthn_credential")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(remaining, 0);
 
     db.drop().await;
 }

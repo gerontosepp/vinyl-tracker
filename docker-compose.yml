@@ -28,6 +28,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ALLOWED_ORIGINS: http://localhost:5173,https://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
       CORS_ALLOW_CREDENTIALS: "true"
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Vinyl Tracker}
       RUST_LOG: info,backend_rs=debug,tower_http=info
     ports:
       - "8080:8080"

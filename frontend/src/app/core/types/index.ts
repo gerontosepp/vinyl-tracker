@@ -25,6 +25,24 @@ export interface SetupStatus {
   needsSetup: boolean;
 }
 
+/** Metadata of a registered passkey; never contains key material. */
+export interface PasskeyInfo {
+  id: number;
+  name: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+}
+
+/** One-time challenge handle plus WebAuthn options passed to the browser. */
+export interface PasskeyChallenge {
+  challengeId: string;
+  options: Record<string, unknown>;
+}
+
+export interface ResetPasskeysResult {
+  removed: number;
+}
+
 export interface RoonStatus {
   connected: boolean;
   paired: boolean;

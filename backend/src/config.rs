@@ -59,6 +59,12 @@ pub struct Config {
     pub trusted_proxies: Vec<IpNet>,
     pub request_timeout_secs: u64,
     pub long_request_timeout_secs: u64,
+    /// WebAuthn relying party ID (`WEBAUTHN_RP_ID`), e.g. `vinyl.example.com` or `localhost`.
+    pub webauthn_rp_id: String,
+    /// Allowed WebAuthn origins (`WEBAUTHN_RP_ORIGIN`, comma-separated; the first is primary).
+    pub webauthn_rp_origins: Vec<String>,
+    /// Human-readable relying party name shown in the passkey prompt (`WEBAUTHN_RP_NAME`).
+    pub webauthn_rp_name: String,
 }
 
 impl Config {
@@ -189,6 +195,38 @@ impl Config {
             .and_then(|s| s.parse().ok())
             .unwrap_or(300);
 
+        let webauthn_rp_id = env::var("WEBAUTHN_RP_ID")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "localhost".to_string());
+
+        let explicit_origins: Vec<String> = env::var("WEBAUTHN_RP_ORIGIN")
+            .ok()
+            .map(|raw| {
+                raw.split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        // Without an explicit origin, derive it from the RP ID (localhost uses the dev port).
+        let webauthn_rp_origins: Vec<String> = if explicit_origins.is_empty() {
+            if webauthn_rp_id == "localhost" {
+                vec!["https://localhost:5173".to_string()]
+            } else {
+                vec![format!("https://{webauthn_rp_id}")]
+            }
+        } else {
+            explicit_origins
+        };
+
+        let webauthn_rp_name = env::var("WEBAUTHN_RP_NAME")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "Vinyl Tracker".to_string());
+
         Self {
             app_env,
             host,
@@ -219,6 +257,9 @@ impl Config {
             trusted_proxies,
             request_timeout_secs,
             long_request_timeout_secs,
+            webauthn_rp_id,
+            webauthn_rp_origins,
+            webauthn_rp_name,
         }
     }
 
@@ -238,6 +279,9 @@ impl Config {
         {
             return Err("JWT_SECRET is using the insecure default key in production mode. A secure, randomly generated key with at least 32 characters is required.".to_string());
         }
+
+        crate::services::passkey_service::build_webauthn(self)
+            .map_err(|e| format!("WebAuthn configuration is invalid: {e}"))?;
 
         Ok(())
     }

@@ -1,6 +1,6 @@
 [package]
 name = "backend-rs"
-version = "1.15.0"
+version = "1.16.0"
 edition = "2024"
 rust-version = "1.100"
 
@@ -64,10 +64,14 @@ anyhow = "1.0"
 fast_qr = { version = "0.14.0", features = ["svg"] }
 printpdf = "0.12.8"
 tokio-tungstenite = "0.30.0"
+# Passkeys (WebAuthn) without attestation; `conditional-ui` enables the discoverable (usernameless) flow.
+webauthn-rs = { version = "0.6.3", default-features = false, features = ["conditional-ui"] }
+webauthn-rs-proto = { version = "0.6.3", default-features = false }
 
 [dev-dependencies]
 http-body-util = "0.1"
 lopdf = "0.47"
+webauthn-authenticator-rs = { version = "0.6.3", features = ["softpasskey"] }
 
 [profile.test]
 debug = 1

@@ -60,24 +60,24 @@ git pull origin <BRANCH>
 
 ### Step 4: Classify & Fix by Failure Category
 
-#### Category A: Rust Formatting (`cargo fmt --check`)
+#### Category A: Rust Formatting (`cargo fmt --all -- --check`)
 - **Symptom**: Step `Check Formatting` failed with diff.
 - **Remedy**:
   ```bash
-  cargo fmt --manifest-path backend/Cargo.toml
+  cargo fmt --manifest-path backend/Cargo.toml --all
   # If MCP server failed:
-  cargo fmt --manifest-path mcp/Cargo.toml
+  cargo fmt --manifest-path mcp/Cargo.toml --all
   ```
 
-#### Category B: Rust Clippy Lints (`cargo clippy -- -D warnings`)
+#### Category B: Rust Clippy Lints (`cargo clippy --all-targets -- -D warnings`)
 - **Symptom**: Step `Run Clippy Linter` failed on unused imports, dead code, or style warnings.
 - **Remedy**:
   1. Inspect the specific warning lines reported in `--log-failed`.
   2. Fix manually or try:
      ```bash
-     cargo clippy --manifest-path backend/Cargo.toml --fix --allow-dirty -- -D warnings
+     cargo clippy --manifest-path backend/Cargo.toml --all-targets --fix --allow-dirty -- -D warnings
      ```
-  3. Re-check: `cargo clippy --manifest-path backend/Cargo.toml -- -D warnings`.
+  3. Re-check: `cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings`.
 
 #### Category C: Rust Unit & Integration Test Failures (`cargo test`)
 - **Symptom**: Step `Run Backend Integration & Unit Tests` panicked or assertion failed.
@@ -97,15 +97,18 @@ git pull origin <BRANCH>
   2. Add targeted unit or integration tests in `backend/tests/` or in the module's `#[cfg(test)] mod tests`.
   3. Verify with `cargo test --manifest-path backend/Cargo.toml`.
 
-#### Category E: Frontend Vitest Unit Tests (`npm test`)
-- **Symptom**: Step `Run Vitest Unit Tests` failed in `frontend-test` (failing test or coverage below the 80 % thresholds in `angular.json`).
+#### Category E: Frontend Lint, Vitest Unit Tests & Playwright E2E (`frontend-test`)
+- **Symptom**: Step `Lint`, `Run Vitest Unit Tests` (failing test or coverage below the 80 % thresholds in `angular.json`), or `Run Playwright E2E Tests` failed in `frontend-test`.
 - **Remedy**:
-  1. Reproduce with compatible Node version:
+  1. Reproduce with Node 24 (e.g. `nvm use 24` if needed):
      ```bash
-     export PATH="$HOME/.nvm/versions/node/v24.22.0/bin:$PATH"
-     cd frontend && npm test -- --watch=false --coverage
+     cd frontend
+     npm run lint
+     npm test -- --watch=false --coverage
+     npm run test:e2e
+     cd ..
      ```
-  2. Inspect failed Vitest assertions (`AssertionError: expected ... to be ...`). Tests run in `jsdom`: browser APIs it lacks (e.g. `matchMedia`) must be stubbed with `vi.stubGlobal`.
+  2. Inspect failed ESLint rules, Vitest assertions (`AssertionError: expected ... to be ...`), or Playwright locator/timeout failures. Unit tests run in `jsdom`: browser APIs it lacks (e.g. `matchMedia`) must be stubbed with `vi.stubGlobal`.
   3. Fix the TypeScript component, signal, service, or test spec.
 
 #### Category F: Frontend Build & TypeScript Compile (`npm run build`)
@@ -115,24 +118,44 @@ git pull origin <BRANCH>
   2. Fix missing types, import paths, or template syntax errors. Never use `@ts-ignore` or `any`.
 
 #### Category G: MCP Server Tests (`mcp-test`)
-- **Symptom**: Tool registration test or schema check failed.
+- **Symptom**: Formatting check, tool registration test, or schema test failed.
 - **Remedy**:
-  1. Reproduce: `cargo test --manifest-path mcp/Cargo.toml`.
-  2. Update tool count in `mcp/tests/tools_test.rs` or fix schema definitions in `mcp/src/models.rs`.
+  1. Reproduce:
+     ```bash
+     cargo fmt --manifest-path mcp/Cargo.toml --all -- --check
+     cargo test --manifest-path mcp/Cargo.toml --verbose
+     cargo clippy --manifest-path mcp/Cargo.toml --all-targets -- -D warnings
+     ```
+  2. Fix tool registrations or schema definitions in `mcp/src/server/` or `mcp/src/models.rs`.
+
+#### Category H: Toolchain Consistency & Ticket Workflow Checks (`toolchain-consistency`, `workflow-check`)
+- **Symptom**:
+  - `toolchain-consistency`: `rust-toolchain.toml`, `.github/workflows/*.yml`, and `rust-version` in Cargo manifests disagree.
+  - `workflow-check`: PR branch name does not match `<type>/<issue>-<description>`, PR body lacks `Closes #<issue>` (or `Fixes`/`Resolves`/`Refs`), or code PR lacks a `## Review` section.
+- **Remedy**:
+  - For toolchain drift: run `./scripts/check-toolchain.sh` locally and align the pinned Rust versions.
+  - For workflow check: update the PR description via `gh pr edit <PR> --body ...` (or rename the branch if needed).
 
 ---
 
 ### Step 5: Local Validation Gate
 Before pushing the fix, all relevant quality gates MUST pass locally with **0 errors and 0 warnings**:
 ```bash
-# Backend checks
-cargo fmt --manifest-path backend/Cargo.toml -- --check
-cargo test --manifest-path backend/Cargo.toml
-cargo clippy --manifest-path backend/Cargo.toml -- -D warnings
+# Toolchain consistency (if Rust toolchain/workflows changed)
+./scripts/check-toolchain.sh
 
-# Frontend checks
-export PATH="$HOME/.nvm/versions/node/v24.22.0/bin:$PATH"
-cd frontend && npm test -- --watch=false && npm run build && cd ..
+# Backend checks
+cargo fmt --manifest-path backend/Cargo.toml --all -- --check
+cargo test --manifest-path backend/Cargo.toml
+cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
+
+# MCP checks (if mcp/ or backend/crates/ changed)
+cargo fmt --manifest-path mcp/Cargo.toml --all -- --check
+cargo test --manifest-path mcp/Cargo.toml
+cargo clippy --manifest-path mcp/Cargo.toml --all-targets -- -D warnings
+
+# Frontend checks (Node 24)
+cd frontend && npm run lint && npm test -- --watch=false --coverage && npm run build && cd ..
 ```
 
 ---

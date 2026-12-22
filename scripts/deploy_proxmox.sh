@@ -8,7 +8,7 @@ set -e
 #   ./scripts/deploy_proxmox.sh [VERSION_TAG] [REGISTRY_PREFIX]
 # Examples:
 #   ./scripts/deploy_proxmox.sh                     # Deploy latest version from default GHCR
-#   ./scripts/deploy_proxmox.sh v1.15.0             # Deploy specific version v1.15.0
+#   ./scripts/deploy_proxmox.sh v1.16.0             # Deploy specific version v1.16.0
 #   ./scripts/deploy_proxmox.sh latest myuser/      # Custom registry prefix
 #
 # Before an update, a verified database backup is created via scripts/backup_db.sh
@@ -115,6 +115,10 @@ fi
 
 if grep -q "^CORS_ALLOWED_ORIGINS=https://localhost:5173" .env; then
     echo -e "${YELLOW}Hinweis: Wenn Sie über eine Domain (z.B. https://vinyl.meinedomain.de) zugreifen, tragen Sie diese bitte in .env bei CORS_ALLOWED_ORIGINS ein.${NC}"
+fi
+
+if ! grep -q "^WEBAUTHN_RP_ID=" .env; then
+    echo -e "${YELLOW}Hinweis: Für Passkeys (Face ID/Touch ID) hinterlegen Sie in .env WEBAUTHN_RP_ID=<domain> (z.B. vinyl.meinedomain.de) und WEBAUTHN_RP_ORIGIN=https://<domain>.${NC}"
 fi
 
 # ------------------------------------------------------------------------------

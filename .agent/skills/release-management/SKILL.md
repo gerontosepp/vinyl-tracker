@@ -15,20 +15,25 @@ Before bumping any versions, verify that the current branch is clean and all tes
 
 ```bash
 # 1. Backend formatting, tests & linter (Rust)
-cargo fmt --manifest-path backend/Cargo.toml -- --check
+cargo fmt --manifest-path backend/Cargo.toml --all -- --check
 cargo test --manifest-path backend/Cargo.toml
-cargo clippy --manifest-path backend/Cargo.toml -- -D warnings
+cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
 
-# 2. Frontend tests & production build
-cd frontend && npm test -- --watch=false && npm run build && cd ..
+# 2. MCP server formatting, tests & linter (Rust)
+cargo fmt --manifest-path mcp/Cargo.toml --all -- --check
+cargo test --manifest-path mcp/Cargo.toml
+cargo clippy --manifest-path mcp/Cargo.toml --all-targets -- -D warnings
 
-# 3. Check git status
+# 3. Frontend lint, tests & production build
+cd frontend && npm run lint && npm test -- --watch=false --coverage && npm run build && cd ..
+
+# 4. Check git status
 git status
 ```
 
 ## 2. Version Bump Checklist
 
-Ensure that the target version follows Semantic Versioning (`MAJOR.MINOR.PATCH`, e.g., `0.6.0`).
+Ensure that the target version follows Semantic Versioning (`MAJOR.MINOR.PATCH`, e.g., `1.15.0`).
 
 The following files **must** be updated synchronously:
 
@@ -37,7 +42,10 @@ The following files **must** be updated synchronously:
 | [`frontend/package.json`](../../../frontend/package.json) | `"version": "<NEW_VERSION>"` |
 | [`frontend/package-lock.json`](../../../frontend/package-lock.json) | `"version": "<NEW_VERSION>"` (root & packages[""]) |
 | [`release-info.data.ts`](../../../frontend/src/app/core/constants/release-info.data.ts) | `APP_VERSION` – generated from `package.json` by `scripts/sync-release-info.js`; never edit by hand. All frontend version badges (top menu bar, login, register, settings) read this constant. |
+| [`release-info.json`](../../../frontend/public/assets/release-info.json) | Generated from `docs/Release-Info.md` by `scripts/sync-release-info.js`; never edit by hand. |
 | [`backend/Cargo.toml`](../../../backend/Cargo.toml) | `version = "<NEW_VERSION>"` |
+| [`backend/crates/vinyl-api-types/Cargo.toml`](../../../backend/crates/vinyl-api-types/Cargo.toml) | `version = "<NEW_VERSION>"` |
+| [`mcp/Cargo.toml`](../../../mcp/Cargo.toml) | `version = "<NEW_VERSION>"` |
 | [`README.md`](../../../README.md) | Header line 1 `# Vinyl Tracker v<NEW_VERSION>` and deploy examples |
 | [`docs/Release-Info.md`](../../../docs/Release-Info.md) | New section `## v<NEW_VERSION> (YYYY-MM-DD)` with change summary |
 | [`docs/DEPLOYMENT.md`](../../../docs/DEPLOYMENT.md) | Example version string update (if applicable) |
@@ -71,13 +79,15 @@ Always add a new release entry at the top of [`docs/Release-Info.md`](../../../d
 
 Re-verify the build artifacts after updating the versions:
 ```bash
-# Verify backend compilation, formatting & tests
-cargo fmt --manifest-path backend/Cargo.toml -- --check
+# Verify backend & MCP compilation, formatting & tests
+cargo fmt --manifest-path backend/Cargo.toml --all -- --check
 cargo test --manifest-path backend/Cargo.toml
-cargo clippy --manifest-path backend/Cargo.toml -- -D warnings
+cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path mcp/Cargo.toml --all -- --check
+cargo test --manifest-path mcp/Cargo.toml
 
-# Verify frontend build
-cd frontend && npm run build && cd ..
+# Verify frontend lint & build
+cd frontend && npm run lint && npm run build && cd ..
 
 # Verify Docker container build
 docker compose build

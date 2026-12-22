@@ -96,6 +96,7 @@ Die Sammlung zeigt alle Platten und CDs – als **Liste** oder als **Regale**.
 - **Filter:** Format (alle, Platten, CDs), Genres, Erscheinungsjahre (z. B. `1970, 1972-1975`), „nur gespielte“ bzw. „noch nicht gespielt“ seit einem Datum, Ort im Regal.
 - **Sortierung:** nach Künstler, Jahr, Format, Anzahl Hördurchgänge oder Hinzufügedatum. Bei Künstlern werden führende Artikel ignoriert (*The Beatles* steht unter **B**, *Die Sterne* unter **S**).
 - **Drucken:** einzelne Platten auswählen oder die gefilterte Liste drucken (siehe **Drucken**).
+- **Beim Scrollen** bleiben Kopfzeile und die Leiste mit den Suchkriterien unter der Menüleiste sichtbar.
 
 ### Album-Detailansicht
 
@@ -183,6 +184,7 @@ Ein Geschätzter Wert, Plays, Lagerplatz, Zustand und Sortierung gibt es hier ni
 
 - **Design-Modus** (Hell, Dunkel, System) und **Sprache**.
 - **Discogs** – Benutzername und Token.
+- **Passkeys** – ohne Passwort mit Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel anmelden. In der Karte **Passkeys** registrierst du einen Passkey mit Name (z. B. „MacBook"); vorher musst du dein aktuelles Passwort bestätigen. Entfernen geht ebenfalls nur mit Passwort, der letzte Passkey ist jederzeit entfernbar, weil das Passwort-Login als Rückfallweg bleibt. Beim Login tippst du auf **Sign in with passkey** und wählst den Passkey im Browser. Voraussetzung ist HTTPS und – in Produktion – eine passende Domain (`WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGIN`); Admins können die Passkeys anderer Benutzer in der Benutzerverwaltung zurücksetzen.
 - **Barcode & QR Scanner** – siehe **Scannen**.
 - **Roon Integration** – siehe **Roon**.
 - **Label-Erkennung (KI-Anbieter)** – mehrere Verbindungen für die automatische Erkennung (OpenRouter, OpenAI, Anthropic, Google, lokale Modelle oder ein eigener OpenAI-kompatibler Endpunkt). Pro Verbindung lassen sich Base-URL, Modell, API-Key und Authentifizierung setzen; eine Verbindung ist Standard. Keys werden verschlüsselt gespeichert und nie wieder angezeigt. Wähle ein Modell mit Bild-Eingabe und Tool-Calling.

@@ -3,7 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { APP_VERSION } from '../../../core/constants/release-info.data';
-import { getErrorStatus } from '../../../core/utils/error';
+import { getErrorDetail, getErrorStatus } from '../../../core/utils/error';
+import { WebAuthnService } from '../../../core/services/webauthn.service';
 
 @Component({
   selector: 'app-login',
@@ -82,6 +83,23 @@ import { getErrorStatus } from '../../../core/utils/error';
           </button>
         </form>
 
+        @if (passkeySupported()) {
+          <div class="my-4 flex items-center gap-3">
+            <div class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></div>
+            <span class="text-xs text-gray-500 dark:text-gray-400">or</span>
+            <div class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></div>
+          </div>
+          <button
+            type="button"
+            (click)="handlePasskeyLogin()"
+            [disabled]="authService.isLoading()"
+            data-testid="passkey-login-button"
+            class="w-full bg-gray-900 dark:bg-gray-700 text-white p-2 rounded hover:bg-gray-800 dark:hover:bg-gray-600 disabled:opacity-50 cursor-pointer"
+          >
+            {{ authService.isLoading() ? 'Waiting for passkey...' : 'Sign in with passkey' }}
+          </button>
+        }
+
         <div class="mt-4 text-center text-sm flex justify-between">
           <a routerLink="/forgot-password" class="text-indigo-600 dark:text-indigo-400 hover:underline">
             Forgot Password?
@@ -100,12 +118,15 @@ export class LoginComponent {
   readonly authService = inject(AuthService);
   readonly appVersion = APP_VERSION;
   private readonly router = inject(Router);
+  private readonly webAuthn = inject(WebAuthnService);
 
   username = '';
   password = '';
   readonly error = signal<string>('');
   /** Register link is only offered during first-run setup (no users yet). */
   readonly showRegister = signal<boolean>(false);
+  /** Hidden when the browser has no WebAuthn support. */
+  readonly passkeySupported = signal<boolean>(this.webAuthn.isSupported());
 
   constructor() {
     this.authService
@@ -122,11 +143,46 @@ export class LoginComponent {
       await this.authService.login(this.username, this.password);
       this.router.navigate(['/']);
     } catch (err) {
-      if (getErrorStatus(err) === 429) {
+      const status = getErrorStatus(err);
+      if (status === 429) {
         this.error.set('Too many attempts. Please wait a minute and try again.');
+      } else if (status === 403) {
+        // e.g. a blocked account: surface the backend's reason instead of a generic message.
+        this.error.set(
+          getErrorDetail(err) ?? 'Login failed. Please check your username/password.'
+        );
       } else {
         this.error.set('Login failed. Please check your username/password.');
       }
     }
+  }
+
+  async handlePasskeyLogin(): Promise<void> {
+    if (this.authService.isLoading()) return;
+    this.error.set('');
+    try {
+      await this.authService.loginWithPasskey();
+      this.router.navigate(['/']);
+    } catch (err) {
+      this.error.set(this.passkeyErrorMessage(err));
+    }
+  }
+
+  private passkeyErrorMessage(err: unknown): string {
+    const name = err instanceof Error ? err.name : '';
+    if (name === 'NotAllowedError' || name === 'AbortError') {
+      return 'Passkey sign-in was cancelled.';
+    }
+    const status = getErrorStatus(err);
+    if (status === 429) {
+      return 'Too many attempts. Please wait a minute and try again.';
+    }
+    if (status === 403) {
+      return getErrorDetail(err) ?? 'Login failed. Please check your username/password.';
+    }
+    if (status === 401) {
+      return 'Passkey sign-in failed. Please try again or use your password.';
+    }
+    return getErrorDetail(err) ?? 'Passkey sign-in failed.';
   }
 }

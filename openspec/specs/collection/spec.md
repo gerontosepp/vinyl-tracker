@@ -36,6 +36,13 @@ Die Sammlungs-Verwaltung bildet das funktionale Herzstück von Vinyl Tracker. Si
 
 ## Requirements
 
+### Requirement: Sichtbare Toolbar beim Scrollen
+In der Listenansicht MUST Kopfzeile und Suchkriterien-Leiste (Suche, Kategorie, Filter, Sortierung, Pagination) als ein zusammenhängender sticky Block direkt unterhalb der festen Top-Menüleiste positioniert sein, sodass die Suchkriterien beim Scrollen der Liste sichtbar bleiben. Der sticky Block MUST kein `overflow: hidden` setzen, damit Filter- und Sortier-Popover vollständig bedienbar bleiben.
+
+#### Scenario: Liste scrollen
+- **WHEN** der Nutzer in der Listenansicht die Sammlung nach unten scrollt
+- **THEN** bleiben Kopfzeile und Leiste mit den Suchkriterien unter der Top-Menüleiste sichtbar
+
 ### Requirement: JSON-Backup mit Hör-Historie
 Das JSON-Backup (`GET /api/collection/export?format=json`) MUST `format_version: 2` und pro Platte die vollständige Hör-Historie des Nutzers (`listen_history`, UTC-Zeitstempel aufsteigend) enthalten.
 

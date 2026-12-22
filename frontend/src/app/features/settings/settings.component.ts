@@ -18,6 +18,7 @@ import { ReleaseNotesComponent } from './components/release-notes/release-notes.
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { AiProviderSettingsComponent } from './components/ai-provider-settings/ai-provider-settings.component';
 import { UserManagementComponent } from './components/user-management/user-management.component';
+import { PasskeySettingsComponent } from './components/passkey-settings/passkey-settings.component';
 import { APP_VERSION } from '../../core/constants/release-info.data';
 import { HelpLinkComponent } from '../../shared/components/help-link/help-link.component';
 
@@ -45,6 +46,7 @@ interface PendingRestore {
     ReleaseNotesComponent,
     AiProviderSettingsComponent,
     UserManagementComponent,
+    PasskeySettingsComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -190,6 +192,9 @@ interface PendingRestore {
                 </select>
               </div>
             </div>
+
+            <!-- Passkeys (WebAuthn): passwordless login with Face ID / Touch ID / security keys -->
+            <app-passkey-settings />
 
             <!-- Discogs Integration -->
             <div

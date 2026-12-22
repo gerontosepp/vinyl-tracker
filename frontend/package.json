@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -25,6 +25,7 @@
     "@angular/router": "^22.2.3",
     "@angular/service-worker": "^22.2.3",
     "@lucide/angular": "^1.56.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "@tailwindcss/postcss": "^4.3.3",
     "html5-qrcode": "^2.3.8",
     "postcss": "^8.5.30",

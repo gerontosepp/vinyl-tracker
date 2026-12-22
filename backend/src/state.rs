@@ -1,7 +1,10 @@
 use crate::{
     clients::{ai::AiClient, discogs::DiscogsClient},
     config::Config,
-    services::{crypto_service::CryptoService, image_proxy::ImageProxyService, roon::RoonService},
+    services::{
+        crypto_service::CryptoService, image_proxy::ImageProxyService,
+        passkey_service::PasskeyChallengeStore, roon::RoonService,
+    },
 };
 use governor::{
     Quota, RateLimiter, clock::DefaultClock, middleware::NoOpMiddleware,
@@ -10,6 +13,7 @@ use governor::{
 use sqlx::PgPool;
 use std::{net::IpAddr, num::NonZeroU32, sync::Arc};
 use tokio::sync::Semaphore;
+use webauthn_rs::prelude::Webauthn;
 
 /// Label identifications running at the same time; each one holds a vision model request and
 /// several Discogs calls, which share the 60 requests per minute.
@@ -29,6 +33,8 @@ pub struct AppState {
     pub auth_rate_limiter: Arc<AuthRateLimiter>,
     pub ai: Arc<AiClient>,
     pub identify_slots: Arc<Semaphore>,
+    pub webauthn: Webauthn,
+    pub passkey_challenges: Arc<PasskeyChallengeStore>,
 }
 
 impl AppState {
@@ -62,6 +68,9 @@ impl AppState {
             .unwrap_or_else(|| NonZeroU32::new(10).unwrap());
         let auth_rate_limiter = Arc::new(RateLimiter::keyed(Quota::per_minute(limit)));
 
+        let webauthn = crate::services::passkey_service::build_webauthn(&config)
+            .unwrap_or_else(|e| panic!("Failed to initialize WebAuthn: {e}"));
+
         Self {
             pool,
             config: Arc::new(config),
@@ -72,6 +81,8 @@ impl AppState {
             auth_rate_limiter,
             ai: Arc::new(ai),
             identify_slots: Arc::new(Semaphore::new(MAX_PARALLEL_IDENTIFICATIONS)),
+            webauthn,
+            passkey_challenges: Arc::new(PasskeyChallengeStore::new()),
         }
     }
 }

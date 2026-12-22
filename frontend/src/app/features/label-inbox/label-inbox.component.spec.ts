@@ -174,6 +174,16 @@ describe('LabelInboxComponent', () => {
     expect(all('label-inbox-delete')[0].getAttribute('aria-label')).toMatch(/^Label-Foto vom .+ löschen$/);
   });
 
+  it('uses the wide layout and a two-column grid on large screens', async () => {
+    await loadInbox([photo(1), photo(2)]);
+
+    const layout = el().querySelector('app-layout');
+    expect(layout?.hasAttribute('width')).toBe(false);
+    const list = el().querySelector('ul');
+    expect(list?.className).toContain('grid-cols-1');
+    expect(list?.className).toContain('xl:grid-cols-2');
+  });
+
   it('shows a hint instead of a black area when the photo cannot be loaded', async () => {
     create();
     TestBed.tick();

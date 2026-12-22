@@ -58,7 +58,7 @@ Das Backend MUST Endpunkte zum Auflisten (Metadaten, filterbar nach Status), Abr
 - **THEN** speichert das Backend Status, Discogs-ID und den Zeitpunkt der Bearbeitung (UTC)
 
 ### Requirement: Label-Inbox in der PWA bearbeiten
-Die PWA MUST unter `/label-inbox` die offenen Label-Fotos des Nutzers mit Aufnahmedatum anzeigen und das Löschen einzelner Fotos sowie aller offenen Fotos (nach Bestätigung) erlauben. Das Inbox-Badge der Scan-Seite MUST zu dieser Ansicht führen. `DELETE /api/label-photos` MUST alle Fotos des Nutzers löschen, mit `status` nur die Fotos dieses Status, und die Anzahl gelöschter sowie offener Fotos liefern.
+Die PWA MUST unter `/label-inbox` die offenen Label-Fotos des Nutzers mit Aufnahmedatum anzeigen und das Löschen einzelner Fotos sowie aller offenen Fotos (nach Bestätigung) erlauben. Das Inbox-Badge der Scan-Seite MUST zu dieser Ansicht führen. `DELETE /api/label-photos` MUST alle Fotos des Nutzers löschen, mit `status` nur die Fotos dieses Status, und die Anzahl gelöschter sowie offener Fotos liefern. Die Ansicht MUST das breite App-Layout nutzen und die Karten ab der `xl`-Breite zweispaltig anordnen, damit der verfügbare Platz ausgeschöpft wird.
 
 #### Scenario: Alle offenen Fotos löschen
 - **WHEN** der Nutzer in der Label-Inbox „Alle löschen“ bestätigt

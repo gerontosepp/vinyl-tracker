@@ -3,7 +3,7 @@
 import { ReleaseEntry } from '../models/release-info.model';
 
 // Application version from frontend/package.json – single source for all version badges.
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.16.0';
 
 export const RELEASE_INFO_DATA: ReleaseEntry[] = [
   {
@@ -15,10 +15,54 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "items": []
   },
   {
+    "version": "v1.16.0",
+    "rawHeader": "v1.16.0 (2026-12-22)",
+    "date": "2026-12-22",
+    "isCurrent": true,
+    "isUnreleased": false,
+    "items": [
+      {
+        "title": "Label-Inbox nutzt den verfügbaren Platz (`#437`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Die Label-Inbox verwendet jetzt das breite App-Layout statt `max-w-4xl`; die Karten verteilen sich ab `xl` auf zwei Spalten und die Vorschlagstexte profitieren vom gewonnenen Platz. Kleinere Bildschirme bleiben einspaltig.",
+        "details": []
+      },
+      {
+        "title": "Seitenbereich aus der Sammlungs-Kopfzeile entfernt (`#435`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Die Anzeige „201–250 von 665\" neben der Pagination entfällt. Seitenzahl (`2 / 14`), „pro Seite\"-Auswahl und Blättern-Buttons bleiben unverändert; der nicht mehr genutzte Übersetzungs-Key `collection.rangeOf` ist entfernt.",
+        "details": []
+      },
+      {
+        "title": "Sticky-Suchleiste in der Sammlung (`#433`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Kopfzeile und Leiste mit den Suchkriterien (Suche, Kategorie, Filter, Sortierung, Pagination) bilden jetzt einen gemeinsamen sticky Block unterhalb der festen Top-Menüleiste. Bisher hing die Suchleiste bei `top-0` hinter der Top-Menüleiste fest und verschwand beim Scrollen der Liste; Filter- und Sortier-Popover bleiben ohne Clipping bedienbar.",
+        "details": []
+      },
+      {
+        "title": "Passkeys (WebAuthn, `#429`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Passwortloser Login mit Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel. Der Login-Screen bietet „Sign in with passkey\" (entdeckbare Passkeys, ohne Username-Eingabe); das Passwort-Login bleibt als Rückfallweg. In **Einstellungen → Passkeys** lassen sich bis zu 20 Passkeys anlegen und entfernen – Hinzufügen und Entfernen verlangen eine erneute Passwort-Bestätigung. Admins können die Passkeys anderer Benutzer in der Benutzerverwaltung zurücksetzen. Neue Migration (`20_add_passkeys.sql`), Konfiguration über `WEBAUTHN_RP_ID`/`WEBAUTHN_RP_ORIGIN`/`WEBAUTHN_RP_NAME` (Produktion: eigene HTTPS-Domain), neue Abhängigkeiten `webauthn-rs` und `@simplewebauthn/browser`, ADR-0028.",
+        "details": []
+      },
+      {
+        "title": "Härtung der Benutzerverwaltung (`#424`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Follow-up zum Code-Review. (1) Der „letzte Admin\"-Schutz ist jetzt atomar – `update_user`, `set_active` und `delete_user` serialisieren Prüfung und Schreibvorgang über einen PostgreSQL-Advisory-Lock in einer Transaktion, sodass zwei Admins sich nicht mehr gleichzeitig gegenseitig degradieren/blockieren können. (2) Die Erststart-Registrierung ist ebenfalls atomar (Advisory-Lock), sodass zwei parallele Erst-Registrierungen nicht beide Admin werden. (3) `UserResponseDto.isAdmin`/`isActive` sind `#[serde(default)]` – ein neueres MCP-Binary bleibt mit einem älteren Backend kompatibel. (4) Der Login zeigt bei gesperrten Konten (HTTP 403) den Backend-Grund statt einer generischen Meldung.",
+        "details": []
+      }
+    ]
+  },
+  {
     "version": "v1.15.0",
     "rawHeader": "v1.15.0 (2026-12-08)",
     "date": "2026-12-08",
-    "isCurrent": true,
+    "isCurrent": false,
     "isUnreleased": false,
     "items": [
       {

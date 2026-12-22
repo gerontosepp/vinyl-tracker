@@ -17,7 +17,7 @@ Migration scripts are stored in:
 Naming convention (sqlx):
 `<VERSION>_<DESCRIPTION>.sql` (version number, **single** underscore, no `V` prefix)
 
-*Example*: `10_add_new_feature.sql` (the next free version after `9_add_median_price_to_record_cache.sql`)
+*Example*: `20_add_new_feature.sql` (the next free version after `19_add_user_admin_and_active.sql`)
 
 > A `V`-prefixed Flyway-style name (`V10__…`) cannot be parsed by `sqlx::migrate!` and breaks the backend build.
 
@@ -26,7 +26,7 @@ Naming convention (sqlx):
 - **Idempotency & Safety**: Use `IF NOT EXISTS` where applicable for indexes and tables.
 - **Explicit Constraints**: Always provide explicit names for foreign keys and indexes (e.g. `idx_<table_name>_<column_name>`).
 - **UTC Timestamps**: Use `TIMESTAMP WITHOUT TIME ZONE` or `TIMESTAMPTZ` consistent with the existing schema and store timestamps in UTC.
-- **Never Modify Shipped Migrations**: Once committed, migration scripts (`1_…` to `9_…`) must never be edited – not even comments. sqlx stores a SHA-384 checksum of each applied file and refuses to start on a mismatch. Create a new incremental script instead.
+- **Never Modify Shipped Migrations**: Once committed, migration scripts (`1_…` to `19_…`) must never be edited – not even comments. sqlx stores a SHA-384 checksum of each applied file and refuses to start on a mismatch. Create a new incremental script instead.
 
 ## 2. SQLx Models & Schema Synchronization
 

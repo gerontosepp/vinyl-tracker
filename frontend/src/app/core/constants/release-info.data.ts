@@ -3,7 +3,7 @@
 import { ReleaseEntry } from '../models/release-info.model';
 
 // Application version from frontend/package.json – single source for all version badges.
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.16.0';
 
 export const RELEASE_INFO_DATA: ReleaseEntry[] = [
   {
@@ -12,6 +12,14 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
+    "items": []
+  },
+  {
+    "version": "v1.16.0",
+    "rawHeader": "v1.16.0 (2026-12-22)",
+    "date": "2026-12-22",
+    "isCurrent": true,
+    "isUnreleased": false,
     "items": [
       {
         "title": "Label-Inbox nutzt den verfügbaren Platz (`#437`)",
@@ -54,7 +62,7 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "version": "v1.15.0",
     "rawHeader": "v1.15.0 (2026-12-08)",
     "date": "2026-12-08",
-    "isCurrent": true,
+    "isCurrent": false,
     "isUnreleased": false,
     "items": [
       {

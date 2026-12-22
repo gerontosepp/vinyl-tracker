@@ -7,6 +7,13 @@
     "isUnreleased": true,
     "items": [
       {
+        "title": "Seitenbereich aus der Sammlungs-Kopfzeile entfernt (`#435`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Die Anzeige „201–250 von 665\" neben der Pagination entfällt. Seitenzahl (`2 / 14`), „pro Seite\"-Auswahl und Blättern-Buttons bleiben unverändert; der nicht mehr genutzte Übersetzungs-Key `collection.rangeOf` ist entfernt.",
+        "details": []
+      },
+      {
         "title": "Sticky-Suchleiste in der Sammlung (`#433`)",
         "type": "feat",
         "typeLabel": "Feature",

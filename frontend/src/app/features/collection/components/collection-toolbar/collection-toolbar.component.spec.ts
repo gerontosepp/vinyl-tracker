@@ -293,18 +293,6 @@ describe('CollectionToolbarComponent', () => {
     expect(played).toHaveBeenCalled();
   });
 
-  it('labels the visible page range', () => {
-    fixture.componentRef.setInput('page', 2);
-    fixture.componentRef.setInput('perPage', 50);
-    fixture.componentRef.setInput('totalItems', 661);
-    expect(component.rangeLabel()).toMatch(/^51–100 (von|of) 661$/);
-
-    fixture.componentRef.setInput('page', 14);
-    expect(component.rangeLabel()).toMatch(/^651–661 (von|of) 661$/);
-
-    fixture.componentRef.setInput('totalItems', 0);
-    expect(component.rangeLabel()).toBe('');
-  });
   describe('filter popover', () => {
     const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const toggle = (): HTMLButtonElement => el().querySelector('[data-testid="filters-toggle"]')!;
@@ -367,15 +355,17 @@ describe('CollectionToolbarComponent', () => {
       expect(el().querySelector('[data-testid="filters-count"]')?.textContent?.trim()).toBe('7');
     });
 
-    it('shows the pager with range and per-page size', () => {
+    it('shows the pager with per-page size and page numbers without a range label', () => {
       fixture.componentRef.setInput('page', 2);
       fixture.componentRef.setInput('perPage', 50);
       fixture.componentRef.setInput('totalPages', 14);
       fixture.componentRef.setInput('totalItems', 661);
       fixture.detectChanges();
 
-      expect(el().textContent).toMatch(/51–100 (von|of) 661/);
-      expect(el().textContent).toContain('2 / 14');
+      const pagerText = el().querySelector('[data-testid="pager"]')!.textContent ?? '';
+      expect(pagerText).toContain('2 / 14');
+      expect(pagerText).not.toMatch(/51–100/);
+      expect(pagerText).not.toMatch(/\b(von|of)\s+661\b/);
 
       const pages: string[] = [];
       component.prevPage.subscribe(() => pages.push('prev'));

@@ -182,6 +182,7 @@ An estimated value, plays, shelf slot, condition and sort string do not exist he
 
 - **Theme** (light, dark, system) and **language**.
 - **Discogs** – username and token.
+- **Passkeys** – sign in without a password using Face ID, Touch ID, Windows Hello or a security key. In the **Passkeys** card you register a passkey with a name (e.g. "MacBook"); you must confirm your current password first. Removing a passkey also requires the password; the last passkey can be removed because the password login remains as a fallback. On the login screen tap **Sign in with passkey** and pick the passkey in the browser. Requires HTTPS and – in production – a matching domain (`WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGIN`); admins can reset the passkeys of other users in user management.
 - **Barcode & QR scanner** – see **Scanning**.
 - **Roon integration** – see **Roon**.
 - **Label recognition (AI provider)** – several connections for automatic recognition (OpenRouter, OpenAI, Anthropic, Google, local models or your own OpenAI-compatible endpoint). Each connection has a base URL, model, API key and authentication; one connection is the default. Keys are stored encrypted and never shown again. Choose a model with image input and tool calling.

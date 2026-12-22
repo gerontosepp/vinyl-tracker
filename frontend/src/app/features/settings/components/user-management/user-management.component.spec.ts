@@ -24,6 +24,7 @@ describe('UserManagementComponent', () => {
     unblockUser: ReturnType<typeof vi.fn>;
     resetUserPassword: ReturnType<typeof vi.fn>;
     deleteUser: ReturnType<typeof vi.fn>;
+    resetUserPasskeys: ReturnType<typeof vi.fn>;
   };
   let toast: { showToast: ReturnType<typeof vi.fn> };
 
@@ -36,6 +37,7 @@ describe('UserManagementComponent', () => {
       unblockUser: vi.fn(() => of(void 0)),
       resetUserPassword: vi.fn(() => of(void 0)),
       deleteUser: vi.fn(() => of(void 0)),
+      resetUserPasskeys: vi.fn(() => of({ removed: 2 })),
     };
     toast = { showToast: vi.fn() };
 
@@ -134,5 +136,23 @@ describe('UserManagementComponent', () => {
     component.editUsername = 'robert';
     await component.saveUsername();
     expect(api.updateUser).toHaveBeenCalledWith(2, { username: 'robert' });
+  });
+
+  it('resets another user\'s passkeys and reports the removed count', async () => {
+    await component.resetPasskeys(USERS[1]);
+    expect(api.resetUserPasskeys).toHaveBeenCalledWith(2);
+    expect(toast.showToast).toHaveBeenCalledWith('passkeys.adminResetMsg', 'success');
+  });
+
+  it('reports when the user had no passkeys to reset', async () => {
+    api.resetUserPasskeys.mockReturnValue(of({ removed: 0 }));
+    await component.resetPasskeys(USERS[1]);
+    expect(toast.showToast).toHaveBeenCalledWith('passkeys.adminResetNone', 'success');
+  });
+
+  it('hides the passkey reset action on the admin\'s own row', () => {
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('li');
+    expect(rows[0].querySelector('[data-testid="reset-passkeys"]')).toBeNull();
+    expect(rows[1].querySelector('[data-testid="reset-passkeys"]')).not.toBeNull();
   });
 });

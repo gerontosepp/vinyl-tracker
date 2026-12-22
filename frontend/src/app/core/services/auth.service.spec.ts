@@ -4,6 +4,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
+import { WebAuthnService } from './webauthn.service';
 import { User } from '../types';
 
 /** Lets the promise chain of the start-up session check settle. */
@@ -18,8 +19,15 @@ describe('AuthService', () => {
     forceSyncCollection: ReturnType<typeof vi.fn>;
     resetAllListens: ReturnType<typeof vi.fn>;
     updateDiscogsSettings: ReturnType<typeof vi.fn>;
+    startPasskeyLogin: ReturnType<typeof vi.fn>;
+    finishPasskeyLogin: ReturnType<typeof vi.fn>;
   };
   let toast: { showToast: ReturnType<typeof vi.fn> };
+  let webAuthn: {
+    isSupported: ReturnType<typeof vi.fn>;
+    authenticate: ReturnType<typeof vi.fn>;
+    register: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -31,14 +39,22 @@ describe('AuthService', () => {
       forceSyncCollection: vi.fn().mockName('ApiService.forceSyncCollection'),
       resetAllListens: vi.fn().mockName('ApiService.resetAllListens'),
       updateDiscogsSettings: vi.fn().mockName('ApiService.updateDiscogsSettings'),
+      startPasskeyLogin: vi.fn().mockName('ApiService.startPasskeyLogin'),
+      finishPasskeyLogin: vi.fn().mockName('ApiService.finishPasskeyLogin'),
     };
     toast = { showToast: vi.fn().mockName('ToastService.showToast') };
+    webAuthn = {
+      isSupported: vi.fn().mockName('WebAuthnService.isSupported').mockReturnValue(true),
+      authenticate: vi.fn().mockName('WebAuthnService.authenticate'),
+      register: vi.fn().mockName('WebAuthnService.register'),
+    };
 
     TestBed.configureTestingModule({
       providers: [
         AuthService,
         { provide: ApiService, useValue: api },
         { provide: ToastService, useValue: toast },
+        { provide: WebAuthnService, useValue: webAuthn },
       ],
     });
   });
@@ -120,6 +136,36 @@ describe('AuthService', () => {
 
     expect(localStorage.getItem('vinyl_auth_token')).toBe('jwt-token');
     expect(service.user()?.id).toBe(2);
+  });
+
+  it('logs in with a passkey and stores the returned token', async () => {
+    const assertion = { id: 'cred', rawId: 'cred', type: 'public-key', response: {} };
+    api.startPasskeyLogin.mockReturnValue(of({ challengeId: 'c1', options: { challenge: 'abc' } }));
+    webAuthn.authenticate.mockResolvedValue(assertion);
+    api.finishPasskeyLogin.mockReturnValue(
+      of({ id: 5, username: 'passkeyuser', token: 'pk-token' })
+    );
+
+    const service = TestBed.inject(AuthService);
+    await settle();
+    await service.loginWithPasskey();
+
+    expect(webAuthn.authenticate).toHaveBeenCalledWith({ challenge: 'abc' });
+    expect(api.finishPasskeyLogin).toHaveBeenCalledWith('c1', assertion);
+    expect(localStorage.getItem('vinyl_auth_token')).toBe('pk-token');
+    expect(service.user()?.username).toBe('passkeyuser');
+    expect(service.isLoading()).toBe(false);
+  });
+
+  it('propagates passkey login errors and resets the loading flag', async () => {
+    api.startPasskeyLogin.mockReturnValue(throwError(() => new Error('no challenge')));
+
+    const service = TestBed.inject(AuthService);
+    await settle();
+
+    await expect(service.loginWithPasskey()).rejects.toThrow('no challenge');
+    expect(service.isLoading()).toBe(false);
+    expect(localStorage.getItem('vinyl_auth_token')).toBeNull();
   });
 
   it('clears the local session on logout even if the request fails', async () => {

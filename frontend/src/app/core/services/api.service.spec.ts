@@ -468,4 +468,47 @@ describe('ApiService collection, analytics and settings', () => {
     expect(service.getProxiedImageUrl('https://example.com/abc.jpg')).toBe('https://example.com/abc.jpg');
     expect(service.getProxiedImageUrl('')).toBe('');
   });
+
+  it('calls the passkey login, registration and management endpoints', () => {
+    service.startPasskeyLogin().subscribe();
+    let req = http.expectOne('/api/users/passkeys/login/start');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
+    req.flush({ challengeId: 'c1', options: {} });
+
+    const assertion = { id: 'cred', rawId: 'cred', type: 'public-key', response: {} };
+    service.finishPasskeyLogin('c1', assertion).subscribe();
+    req = http.expectOne('/api/users/passkeys/login/finish');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ challengeId: 'c1', credential: assertion });
+    req.flush({ id: 1, username: 'user' });
+
+    service.listPasskeys().subscribe();
+    req = http.expectOne('/api/users/passkeys');
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+
+    service.startPasskeyRegistration('Password123!').subscribe();
+    req = http.expectOne('/api/users/passkeys/register/start');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ password: 'Password123!' });
+    req.flush({ challengeId: 'c2', options: {} });
+
+    service.finishPasskeyRegistration('c2', 'MacBook', assertion).subscribe();
+    req = http.expectOne('/api/users/passkeys/register/finish');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ challengeId: 'c2', name: 'MacBook', credential: assertion });
+    req.flush({ id: 7, name: 'MacBook', createdAt: '2026-12-19T10:00:00Z' });
+
+    service.deletePasskey(7, 'Password123!').subscribe();
+    req = http.expectOne('/api/users/passkeys/7');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toEqual({ password: 'Password123!' });
+    req.flush(null);
+
+    service.resetUserPasskeys(3).subscribe();
+    req = http.expectOne('/api/users/3/passkeys');
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ removed: 2 });
+  });
 });

@@ -38,6 +38,10 @@ services:
       AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Lax}
       # Forwarding headers (X-Forwarded-For) are only honoured from these proxies (nginx in the Docker network)
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
+      # Passkeys (WebAuthn): set the public HTTPS domain in .env (ADR-0028)
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Vinyl Tracker}
       RUST_LOG: info,backend_rs=info,tower_http=info
       # Public self-registration stays first-run-only in production.
       ALLOW_PUBLIC_REGISTRATION: ${ALLOW_PUBLIC_REGISTRATION:-false}

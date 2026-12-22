@@ -173,9 +173,14 @@ Für den produktiven Einsatz auf einem Server (z.B. als Docker-VM unter Proxmox)
    # Cookies nur über HTTPS (Default bei APP_ENV=production)
    APP_ENV=production
    AUTH_COOKIE_SECURE=true
+   # Passkeys (WebAuthn): öffentliche HTTPS-Domain, passend zum Origin der App
+   WEBAUTHN_RP_ID=vinyl.meinedomain.de
+   WEBAUTHN_RP_ORIGIN=https://vinyl.meinedomain.de
    # IP des Reverse Proxys ergänzen, falls er nicht in den Docker-Netzen liegt
    TRUSTED_PROXIES=172.16.0.0/12,192.168.0.0/16,<IP-des-Reverse-Proxys>
    ```
+   > [!IMPORTANT]
+   > Passkeys benötigen einen Secure Context (HTTPS) und eine RP-ID, die zur aufgerufenen Domain passt. `WEBAUTHN_RP_ID` ist die Domain ohne Schema/Port (keine IP-Adresse), `WEBAUTHN_RP_ORIGIN` der exakte Origin inklusive `https://`. Fehlen die Werte, bleibt das Passwort-Login uneingeschränkt nutzbar; Passkeys lassen sich dann nicht registrieren. Lokal passen die Standardwerte `localhost` / `https://localhost:5173`.
    > [!IMPORTANT]
    > Das Login-Rate-Limit arbeitet pro Client-IP. Steht die IP des Reverse Proxys nicht in `TRUSTED_PROXIES`, teilen sich alle Benutzer das Kontingent des Proxys ([ADR-0016](adr/0016-vertrauenswuerdige-proxies-fuer-client-ip-ermittlung.md)).
    >

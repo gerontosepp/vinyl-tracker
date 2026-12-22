@@ -87,6 +87,8 @@ describe('SettingsComponent', () => {
         error: () => undefined,
         reload: vi.fn(),
       }),
+      // Covered by PasskeySettingsComponent's own spec
+      listPasskeys: vi.fn().mockName('listPasskeys').mockReturnValue(of([])),
       getRoonStatus: vi.fn().mockName('getRoonStatus').mockReturnValue(of(mockRoonStatus)),
       getRoonZones: vi.fn().mockName('getRoonZones').mockReturnValue(of(mockRoonStatus.zones)),
       updateRoonSettings: vi.fn().mockName('updateRoonSettings').mockReturnValue(of(mockRoonStatus)),

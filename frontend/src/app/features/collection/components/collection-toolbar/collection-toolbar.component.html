@@ -499,9 +499,6 @@
 
     <!-- Pagination Controls -->
     <div class="flex items-center gap-2 shrink-0 ml-auto xl:ml-0" data-testid="pager">
-      <span class="hidden lg:inline text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap text-xs">
-        {{ rangeLabel() }}
-      </span>
       <select
         [ngModel]="perPage()"
         (ngModelChange)="onPerPageSelect($event)"

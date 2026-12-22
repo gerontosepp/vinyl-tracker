@@ -111,15 +111,6 @@ export class CollectionToolbarComponent {
 
   readonly hasLoadError = computed(() => /error|fehler/i.test(this.loadStatus()));
 
-  /** "1–50 von 661" label for the pager. */
-  readonly rangeLabel = computed(() => {
-    const total = this.totalItems();
-    if (total <= 0) return '';
-    const from = (this.page() - 1) * this.perPage() + 1;
-    const to = Math.min(this.page() * this.perPage(), total);
-    return this.languageService.translate('collection.rangeOf', { from, to, total });
-  });
-
   readonly filteredGenres = computed(() => {
     const list = this.availableGenres();
     const query = this.genreSearchTerm().trim().toLowerCase();

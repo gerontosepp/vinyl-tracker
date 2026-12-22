@@ -5,6 +5,14 @@
     "tag": "In Entwicklung",
     "isCurrent": false,
     "isUnreleased": true,
+    "items": []
+  },
+  {
+    "version": "v1.16.0",
+    "rawHeader": "v1.16.0 (2026-12-22)",
+    "date": "2026-12-22",
+    "isCurrent": true,
+    "isUnreleased": false,
     "items": [
       {
         "title": "Label-Inbox nutzt den verfügbaren Platz (`#437`)",
@@ -47,7 +55,7 @@
     "version": "v1.15.0",
     "rawHeader": "v1.15.0 (2026-12-08)",
     "date": "2026-12-08",
-    "isCurrent": true,
+    "isCurrent": false,
     "isUnreleased": false,
     "items": [
       {

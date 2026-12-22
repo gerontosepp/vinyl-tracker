@@ -9,6 +9,8 @@
 
 ## Unreleased
 
+## v1.16.0 (2026-12-22)
+
 - **Label-Inbox nutzt den verfügbaren Platz (`#437`)**: Die Label-Inbox verwendet jetzt das breite App-Layout statt `max-w-4xl`; die Karten verteilen sich ab `xl` auf zwei Spalten und die Vorschlagstexte profitieren vom gewonnenen Platz. Kleinere Bildschirme bleiben einspaltig.
 - **Seitenbereich aus der Sammlungs-Kopfzeile entfernt (`#435`)**: Die Anzeige „201–250 von 665" neben der Pagination entfällt. Seitenzahl (`2 / 14`), „pro Seite"-Auswahl und Blättern-Buttons bleiben unverändert; der nicht mehr genutzte Übersetzungs-Key `collection.rangeOf` ist entfernt.
 - **Sticky-Suchleiste in der Sammlung (`#433`)**: Kopfzeile und Leiste mit den Suchkriterien (Suche, Kategorie, Filter, Sortierung, Pagination) bilden jetzt einen gemeinsamen sticky Block unterhalb der festen Top-Menüleiste. Bisher hing die Suchleiste bei `top-0` hinter der Top-Menüleiste fest und verschwand beim Scrollen der Liste; Filter- und Sortier-Popover bleiben ohne Clipping bedienbar.

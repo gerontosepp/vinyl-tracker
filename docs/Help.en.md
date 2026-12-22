@@ -95,6 +95,7 @@ The collection shows all records and CDs – as a **list** or as **shelves**.
 - **Filters:** format (all, records, CDs), genres, release years (e.g. `1970, 1972-1975`), "played only" or "not played" since a date, location on the shelf.
 - **Sorting:** by artist, year, format, number of listens or date added. Leading articles of artists are ignored (*The Beatles* is filed under **B**, *Die Sterne* under **S**).
 - **Print:** select single records or print the filtered list (see **Printing**).
+- **While scrolling** the header and the bar with the search criteria stay visible below the menu bar.
 
 ### Record details
 

@@ -14,6 +14,13 @@ export const RELEASE_INFO_DATA: ReleaseEntry[] = [
     "isUnreleased": true,
     "items": [
       {
+        "title": "Sticky-Suchleiste in der Sammlung (`#433`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Kopfzeile und Leiste mit den Suchkriterien (Suche, Kategorie, Filter, Sortierung, Pagination) bilden jetzt einen gemeinsamen sticky Block unterhalb der festen Top-Menüleiste. Bisher hing die Suchleiste bei `top-0` hinter der Top-Menüleiste fest und verschwand beim Scrollen der Liste; Filter- und Sortier-Popover bleiben ohne Clipping bedienbar.",
+        "details": []
+      },
+      {
         "title": "Passkeys (WebAuthn, `#429`)",
         "type": "feat",
         "typeLabel": "Feature",

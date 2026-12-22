@@ -7,6 +7,13 @@
     "isUnreleased": true,
     "items": [
       {
+        "title": "Label-Inbox nutzt den verfügbaren Platz (`#437`)",
+        "type": "feat",
+        "typeLabel": "Feature",
+        "summary": "Die Label-Inbox verwendet jetzt das breite App-Layout statt `max-w-4xl`; die Karten verteilen sich ab `xl` auf zwei Spalten und die Vorschlagstexte profitieren vom gewonnenen Platz. Kleinere Bildschirme bleiben einspaltig.",
+        "details": []
+      },
+      {
         "title": "Seitenbereich aus der Sammlungs-Kopfzeile entfernt (`#435`)",
         "type": "feat",
         "typeLabel": "Feature",

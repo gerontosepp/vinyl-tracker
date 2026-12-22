@@ -23,6 +23,20 @@ describe('CollectionToolbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('keeps header and search criteria in one sticky block below the fixed top bar', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const sticky = host.firstElementChild as HTMLElement;
+    expect(sticky.classList).toContain('sticky');
+    expect(sticky.classList).toContain('top-16');
+    expect(sticky.classList).not.toContain('overflow-hidden');
+    // No nested sticky bars: they would slide underneath the fixed top menu bar.
+    expect(sticky.querySelectorAll('.sticky').length).toBe(0);
+    const sections = Array.from(sticky.children) as HTMLElement[];
+    expect(sections.length).toBe(2);
+    expect(sections[0].querySelector('h1')).not.toBeNull();
+    expect(sections[1].querySelector('input')).not.toBeNull();
+  });
+
   describe('storage filter', () => {
     const shelves = [
       { id: 3, name: 'Kallax-1', compartments: 2 },

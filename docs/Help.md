@@ -96,6 +96,7 @@ Die Sammlung zeigt alle Platten und CDs – als **Liste** oder als **Regale**.
 - **Filter:** Format (alle, Platten, CDs), Genres, Erscheinungsjahre (z. B. `1970, 1972-1975`), „nur gespielte“ bzw. „noch nicht gespielt“ seit einem Datum, Ort im Regal.
 - **Sortierung:** nach Künstler, Jahr, Format, Anzahl Hördurchgänge oder Hinzufügedatum. Bei Künstlern werden führende Artikel ignoriert (*The Beatles* steht unter **B**, *Die Sterne* unter **S**).
 - **Drucken:** einzelne Platten auswählen oder die gefilterte Liste drucken (siehe **Drucken**).
+- **Beim Scrollen** bleiben Kopfzeile und die Leiste mit den Suchkriterien unter der Menüleiste sichtbar.
 
 ### Album-Detailansicht
 

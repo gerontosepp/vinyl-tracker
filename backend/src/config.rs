@@ -65,6 +65,13 @@ pub struct Config {
     pub webauthn_rp_origins: Vec<String>,
     /// Human-readable relying party name shown in the passkey prompt (`WEBAUTHN_RP_NAME`).
     pub webauthn_rp_name: String,
+    /// Hostnames accepted in the `Host` header of `/api/mcp` (`MCP_ALLOWED_HOSTS`, comma-separated).
+    pub mcp_allowed_hosts: Vec<String>,
+    /// Per-user rate limit for `/api/mcp` requests per minute (`MCP_RATE_LIMIT_PER_MINUTE`).
+    pub mcp_rate_limit_per_minute: u32,
+    /// Base URL the embedded MCP server uses for its internal REST calls
+    /// (`INTERNAL_API_BASE_URL`; default `http://127.0.0.1:<PORT>`).
+    pub internal_api_base_url: String,
 }
 
 impl Config {
@@ -133,7 +140,7 @@ impl Config {
             "http://localhost:5173,https://localhost:5173,http://localhost:3000,http://127.0.0.1:5173".to_string()
         });
 
-        let cors_allowed_origins = cors_origins_raw
+        let cors_allowed_origins: Vec<String> = cors_origins_raw
             .split(',')
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
@@ -227,6 +234,54 @@ impl Config {
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "Vinyl Tracker".to_string());
 
+        // MCP host validation: explicit override wins, otherwise allow localhost plus the
+        // passkey domain and CORS frontend hosts so existing deployments keep working.
+        let explicit_mcp_hosts: Vec<String> = env::var("MCP_ALLOWED_HOSTS")
+            .ok()
+            .map(|raw| {
+                raw.split(',')
+                    .map(|s| s.trim().trim_end_matches('.').to_ascii_lowercase())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mcp_allowed_hosts = if explicit_mcp_hosts.is_empty() {
+            let mut hosts = vec![
+                "localhost".to_string(),
+                "127.0.0.1".to_string(),
+                "::1".to_string(),
+                // Docker/Vite dev proxy sets Host to the compose service name.
+                "backend".to_string(),
+            ];
+            if webauthn_rp_id != "localhost" {
+                hosts.push(webauthn_rp_id.to_ascii_lowercase());
+            }
+            for origin in &cors_allowed_origins {
+                if let Ok(url) = url::Url::parse(origin.as_str())
+                    && let Some(host) = url.host_str()
+                {
+                    hosts.push(host.to_ascii_lowercase());
+                }
+            }
+            hosts.sort();
+            hosts.dedup();
+            hosts
+        } else {
+            explicit_mcp_hosts
+        };
+
+        let mcp_rate_limit_per_minute = env::var("MCP_RATE_LIMIT_PER_MINUTE")
+            .ok()
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(60);
+
+        let internal_api_base_url = env::var("INTERNAL_API_BASE_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("http://127.0.0.1:{port}"));
+
         Self {
             app_env,
             host,
@@ -260,6 +315,9 @@ impl Config {
             webauthn_rp_id,
             webauthn_rp_origins,
             webauthn_rp_name,
+            mcp_allowed_hosts,
+            mcp_rate_limit_per_minute,
+            internal_api_base_url,
         }
     }
 
@@ -282,6 +340,12 @@ impl Config {
 
         crate::services::passkey_service::build_webauthn(self)
             .map_err(|e| format!("WebAuthn configuration is invalid: {e}"))?;
+
+        let internal_url = url::Url::parse(&self.internal_api_base_url)
+            .map_err(|e| format!("INTERNAL_API_BASE_URL is invalid: {e}"))?;
+        if !matches!(internal_url.scheme(), "http" | "https") {
+            return Err("INTERNAL_API_BASE_URL must use http or https".to_string());
+        }
 
         Ok(())
     }

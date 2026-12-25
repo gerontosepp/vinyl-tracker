@@ -184,6 +184,7 @@ An estimated value, plays, shelf slot, condition and sort string do not exist he
 - **Theme** (light, dark, system) and **language**.
 - **Discogs** – username and token.
 - **Passkeys** – sign in without a password using Face ID, Touch ID, Windows Hello or a security key. In the **Passkeys** card you register a passkey with a name (e.g. "MacBook"); you must confirm your current password first. Removing a passkey also requires the password; the last passkey can be removed because the password login remains as a fallback. On the login screen tap **Sign in with passkey** and pick the passkey in the browser. Requires HTTPS and – in production – a matching domain (`WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGIN`); admins can reset the passkeys of other users in user management.
+- **MCP access** – personal tokens for AI assistants that connect to your instance via MCP. A token is shown in plaintext exactly once when created (only its hash is stored afterwards) and can be revoked at any time; a password reset revokes all tokens of the account. The card also shows the endpoint `<origin>/api/mcp` and the `Authorization: Bearer <token>` header. At most 10 tokens per account.
 - **Barcode & QR scanner** – see **Scanning**.
 - **Roon integration** – see **Roon**.
 - **Label recognition (AI provider)** – several connections for automatic recognition (OpenRouter, OpenAI, Anthropic, Google, local models or your own OpenAI-compatible endpoint). Each connection has a base URL, model, API key and authentication; one connection is the default. Keys are stored encrypted and never shown again. Choose a model with image input and tool calling.
@@ -197,7 +198,7 @@ An estimated value, plays, shelf slot, condition and sort string do not exist he
 
 The Vinyl Tracker **MCP server** connects MCP-capable AI assistants to your collection. The assistant can then e.g. search and add records, log listens, analyze statistics, control Roon or work through the label inbox.
 
-The server is available as a ready-made program for Linux, macOS and Windows on the project's releases page. The setup (program path, backend address, username and password) is described in `mcp/README.md`.
+The server is embedded directly in the backend and reachable via **Streamable HTTP** at `https://<your-domain>/api/mcp`. Create a token under **Settings → MCP access** and add it to your MCP client with the header `Authorization: Bearer <token>`. Alternatively, the `vinyl-mcp-server` program for Linux, macOS and Windows is available on the project's releases page as the **stdio** variant for clients without HTTP support; the setup (program path, backend address, username and password) is described in `mcp/README.md`.
 
 ## Install the app {#app-installieren}
 

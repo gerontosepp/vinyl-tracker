@@ -111,6 +111,7 @@ async fn test_fresh_database_applies_all_migrations_idempotently() {
     assert!(db.column_exists("label_photo", "identify_provider").await);
     assert!(db.column_exists("app_user", "webauthn_user_id").await);
     assert!(db.column_exists("webauthn_credential", "passkey").await);
+    assert!(db.column_exists("mcp_token", "token_hash").await);
 
     run_migrations(&db.pool)
         .await
@@ -246,6 +247,40 @@ async fn test_passkey_migration_assigns_unique_user_handles() {
         .await
         .unwrap();
     let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM webauthn_credential")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(remaining, 0);
+
+    db.drop().await;
+}
+
+#[tokio::test]
+async fn test_mcp_token_migration_cascades_with_user() {
+    let db = TestDatabase::create().await;
+    run_migrations(&db.pool).await.unwrap();
+
+    let user_id: i64 = sqlx::query_scalar(
+        "INSERT INTO app_user (username, password) VALUES ('mcp_owner', 'hash') RETURNING id",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO mcp_token (user_id, name, token_hash, token_prefix)
+         VALUES ($1, 'Claude Desktop', $2, 'vtm_abcd')",
+    )
+    .bind(user_id)
+    .bind("a".repeat(64))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM app_user WHERE id = $1")
+        .bind(user_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM mcp_token")
         .fetch_one(&db.pool)
         .await
         .unwrap();

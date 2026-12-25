@@ -43,6 +43,24 @@ export interface ResetPasskeysResult {
   removed: number;
 }
 
+/** Metadata of a personal MCP access token; never contains the token or its hash. */
+export interface McpTokenInfo {
+  id: number;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+}
+
+/** Response when creating an MCP token; `token` is only returned once. */
+export interface CreatedMcpToken {
+  id: number;
+  name: string;
+  prefix: string;
+  token: string;
+  createdAt: string;
+}
+
 export interface RoonStatus {
   connected: boolean;
   paired: boolean;

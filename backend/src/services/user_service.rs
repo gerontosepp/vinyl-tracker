@@ -310,6 +310,8 @@ impl UserService {
             .and_then(|t| crypto.encrypt(t.trim()))
             .or_else(|| user.discogs_token.clone());
 
+        // Password reset also revokes all personal MCP tokens (#441).
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
         let updated_user = sqlx::query_as::<_, AppUser>(concat!(
             "UPDATE app_user
              SET password = $1, discogs_token = $2
@@ -320,9 +322,12 @@ impl UserService {
         .bind(hashed_password)
         .bind(encrypted_token)
         .bind(user.id)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(AppError::Database)?;
+        crate::services::mcp_token_service::McpTokenService::revoke_all_on(&mut tx, user.id)
+            .await?;
+        tx.commit().await.map_err(AppError::Database)?;
 
         // Return user DTO without auto-login token to require explicit login
         Ok(updated_user.to_dto(None))
@@ -495,15 +500,19 @@ impl UserService {
         let hashed_password = bcrypt::hash(new_password, 10)
             .map_err(|e| AppError::Internal(format!("Failed to hash password: {e}")))?;
 
+        let mut tx = pool.begin().await.map_err(AppError::Database)?;
         let result = sqlx::query("UPDATE app_user SET password = $1 WHERE id = $2")
             .bind(hashed_password)
             .bind(target_id)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .map_err(AppError::Database)?;
         if result.rows_affected() == 0 {
             return Err(AppError::NotFound("User not found".to_string()));
         }
+        crate::services::mcp_token_service::McpTokenService::revoke_all_on(&mut tx, target_id)
+            .await?;
+        tx.commit().await.map_err(AppError::Database)?;
         Ok(())
     }
 

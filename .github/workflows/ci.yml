@@ -95,7 +95,7 @@ jobs:
           failed=1
         fi
         files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
-        if grep -qE '^(backend/(src|migrations)/|frontend/src/|mcp/src/)' <<<"$files"; then
+        if grep -qE '^(backend/(src|migrations|crates/vinyl-mcp/src)/|frontend/src/|mcp/src/)' <<<"$files"; then
           if ! grep -qE '^## +Review' <<<"$BODY"; then
             echo "::error::The PR body needs a '## Review' section (code-review level, findings)."
             failed=1

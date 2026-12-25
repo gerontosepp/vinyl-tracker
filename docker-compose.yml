@@ -31,6 +31,10 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-}
       WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Vinyl Tracker}
+      # Embedded MCP server (streamable HTTP at /api/mcp)
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      MCP_RATE_LIMIT_PER_MINUTE: ${MCP_RATE_LIMIT_PER_MINUTE:-60}
+      INTERNAL_API_BASE_URL: ${INTERNAL_API_BASE_URL:-}
       RUST_LOG: info,backend_rs=debug,tower_http=info
     ports:
       - "8080:8080"

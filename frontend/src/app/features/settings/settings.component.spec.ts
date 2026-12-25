@@ -89,6 +89,8 @@ describe('SettingsComponent', () => {
       }),
       // Covered by PasskeySettingsComponent's own spec
       listPasskeys: vi.fn().mockName('listPasskeys').mockReturnValue(of([])),
+      // Covered by McpSettingsComponent's own spec
+      listMcpTokens: vi.fn().mockName('listMcpTokens').mockReturnValue(of([])),
       getRoonStatus: vi.fn().mockName('getRoonStatus').mockReturnValue(of(mockRoonStatus)),
       getRoonZones: vi.fn().mockName('getRoonZones').mockReturnValue(of(mockRoonStatus.zones)),
       updateRoonSettings: vi.fn().mockName('updateRoonSettings').mockReturnValue(of(mockRoonStatus)),
@@ -417,7 +419,9 @@ describe('SettingsComponent', () => {
 
     it('refuses to save connectivity without a password', async () => {
       component.password = '';
-      const discogsForm = fixture.debugElement.queryAll(By.css('form'))[0];
+      const discogsForm = fixture.debugElement
+        .queryAll(By.css('form'))
+        .find((form) => form.query(By.css('#discogsUsername')))!;
       discogsForm.triggerEventHandler('ngSubmit', {});
 
       await new Promise((r) => setTimeout(r, 0));
@@ -432,7 +436,9 @@ describe('SettingsComponent', () => {
       component.discogsUsername = 'newuser';
       component.token = 'secret';
       component.password = 'pw';
-      const discogsForm = fixture.debugElement.queryAll(By.css('form'))[0];
+      const discogsForm = fixture.debugElement
+        .queryAll(By.css('form'))
+        .find((form) => form.query(By.css('#discogsUsername')))!;
       discogsForm.triggerEventHandler('ngSubmit', {});
 
       await new Promise((r) => setTimeout(r, 0));
@@ -456,7 +462,9 @@ describe('SettingsComponent', () => {
       zone.triggerEventHandler('ngModelChange', 'z2');
       expect(component.roonZoneId).toBe('z2');
 
-      const roonForm = fixture.debugElement.queryAll(By.css('form'))[1];
+      const roonForm = fixture.debugElement
+        .queryAll(By.css('form'))
+        .find((form) => form.query(By.css('#roonZoneId')))!;
       roonForm.triggerEventHandler('ngSubmit', {});
       expect(mockApiService.updateRoonSettings).toHaveBeenCalledWith(
         expect.objectContaining({ roonZoneId: 'z2', roonZoneName: 'Kitchen' })

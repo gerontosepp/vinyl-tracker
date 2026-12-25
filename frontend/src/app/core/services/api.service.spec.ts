@@ -511,4 +511,25 @@ describe('ApiService collection, analytics and settings', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({ removed: 2 });
   });
+
+  it('manages personal MCP tokens', () => {
+    service.listMcpTokens().subscribe();
+    let req = http.expectOne({ url: '/api/users/me/mcp-tokens', method: 'GET' });
+    req.flush([]);
+
+    service.createMcpToken('Claude Desktop').subscribe();
+    req = http.expectOne({ url: '/api/users/me/mcp-tokens', method: 'POST' });
+    expect(req.request.body).toEqual({ name: 'Claude Desktop' });
+    req.flush({
+      id: 1,
+      name: 'Claude Desktop',
+      prefix: 'vtm_abcd1234',
+      token: 'vtm_secret',
+      createdAt: '2026-12-25T10:00:00Z',
+    });
+
+    service.revokeMcpToken(1).subscribe();
+    req = http.expectOne({ url: '/api/users/me/mcp-tokens/1', method: 'DELETE' });
+    req.flush(null);
+  });
 });

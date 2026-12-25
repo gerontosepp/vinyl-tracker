@@ -1,10 +1,12 @@
 use crate::{
-    auth::jwt::generate_token, error::AppError, services::mcp_token_service::McpTokenService,
+    auth::{client_ip::resolve_client_ip, jwt::generate_token},
+    error::AppError,
+    services::mcp_token_service::McpTokenService,
     state::AppState,
 };
 use axum::{
     Router,
-    extract::{Request, State},
+    extract::{ConnectInfo, Request, State},
     http::header,
     middleware::{self, Next},
     response::Response,
@@ -12,11 +14,16 @@ use axum::{
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::never::NeverSessionManager,
 };
+use std::net::SocketAddr;
 use std::sync::Arc;
 use vinyl_mcp::{McpRequestContext, VinylApiClient, VinylMcpServer};
 
-/// Lifetime of the short-lived internal JWT used for REST calls made by tool handlers.
-const INTERNAL_JWT_TTL_SECS: u64 = 300;
+/// Lifetime of the short-lived internal JWT used for REST calls made by tool handlers. It
+/// covers the configured long-request timeout with a margin (at least five minutes) so
+/// multi-call tools do not hit an expired token mid-operation.
+fn internal_jwt_ttl_secs(long_request_timeout_secs: u64) -> u64 {
+    long_request_timeout_secs.saturating_add(60).max(300)
+}
 
 fn bearer_token(request: &Request) -> Option<&str> {
     let value = request
@@ -32,13 +39,27 @@ fn bearer_token(request: &Request) -> Option<&str> {
     (!token.is_empty()).then_some(token)
 }
 
-/// Authenticates personal MCP tokens, applies the per-user rate limit and injects the
-/// per-request client context used by the shared tool handlers.
+/// Authenticates personal MCP tokens, applies the pre-auth per-IP and post-auth per-user
+/// rate limits and injects the per-request client context used by the shared tool handlers.
 async fn mcp_auth_middleware(
     State(state): State<AppState>,
     mut request: Request,
     next: Next,
 ) -> Result<Response, AppError> {
+    // Limit all attempts per client IP before touching the token table, so random tokens
+    // cannot hammer the database or bypass the per-user limit.
+    let peer = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|info| info.0.ip());
+    let client_ip = resolve_client_ip(peer, request.headers(), &state.config.trusted_proxies);
+    if state.mcp_auth_rate_limiter.check_key(&client_ip).is_err() {
+        tracing::warn!("MCP pre-auth rate limit exceeded for {client_ip}");
+        return Err(AppError::TooManyRequests(
+            "Rate limit exceeded for MCP requests. Please try again later.".to_string(),
+        ));
+    }
+
     let token = bearer_token(&request)
         .ok_or_else(|| AppError::Unauthorized("Missing MCP token".to_string()))?
         .to_string();
@@ -63,7 +84,7 @@ async fn mcp_auth_middleware(
     let internal_jwt = generate_token(
         &authenticated.user.username,
         &state.config.jwt_secret,
-        INTERNAL_JWT_TTL_SECS,
+        internal_jwt_ttl_secs(state.config.long_request_timeout_secs),
     )?;
     let client = Arc::new(VinylApiClient::with_http_client(
         state.config.internal_api_base_url.clone(),
@@ -110,6 +131,13 @@ pub fn router(state: AppState) -> Router<AppState> {
 mod tests {
     use super::*;
     use axum::body::Body;
+
+    #[test]
+    fn test_internal_jwt_ttl_follows_long_request_timeout() {
+        assert_eq!(internal_jwt_ttl_secs(300), 360);
+        assert_eq!(internal_jwt_ttl_secs(600), 660);
+        assert_eq!(internal_jwt_ttl_secs(5), 300, "at least five minutes");
+    }
 
     #[test]
     fn test_bearer_token_parsing() {

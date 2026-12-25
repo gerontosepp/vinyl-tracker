@@ -181,6 +181,7 @@ Für den produktiven Einsatz auf einem Server (z.B. als Docker-VM unter Proxmox)
    # MCP-Endpunkt /api/mcp (optional; Defaults leiten Hosts aus WEBAUTHN_RP_ID/CORS ab)
    # MCP_ALLOWED_HOSTS=vinyl.meinedomain.de
    # MCP_RATE_LIMIT_PER_MINUTE=60
+   # MCP_AUTH_RATE_LIMIT_PER_MINUTE=120
    ```
    > [!NOTE]
    > Der eingebettete MCP-Server ist unter `https://vinyl.meinedomain.de/api/mcp` erreichbar

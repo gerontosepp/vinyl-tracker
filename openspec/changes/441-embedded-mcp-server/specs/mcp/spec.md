@@ -88,3 +88,12 @@ Der MCP-Endpunkt MUST pro Benutzer bzw. Token rate-limitiert sein; Überschreitu
 
 - **WHEN** ein MCP-Aufruf protokolliert oder mit einem Fehler beantwortet wird
 - **THEN** enthält weder das Log noch die Antwort das Klartext-Token
+
+### Requirement: Pre-Auth-Rate-Limit pro Client-IP
+
+Vor der Token-Authentifizierung MUST die Anzahl der `/api/mcp`-Versuche pro Client-IP begrenzt sein (`MCP_AUTH_RATE_LIMIT_PER_MINUTE`), damit ungültige oder fehlende Tokens keine unbegrenzten Token-Datenbankabfragen auslösen. Überschreitungen MUST mit `429` beantwortet werden, ohne die Token-Tabelle abzufragen.
+
+#### Scenario: Viele ungültige Tokens von einer IP
+
+- **WHEN** ein Client das Pre-Auth-Limit dieser IP mit ungültigen oder fehlenden Tokens überschreitet
+- **THEN** antwortet das Backend mit `429`, ohne den Token-Lookup auszuführen

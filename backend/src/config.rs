@@ -69,6 +69,9 @@ pub struct Config {
     pub mcp_allowed_hosts: Vec<String>,
     /// Per-user rate limit for `/api/mcp` requests per minute (`MCP_RATE_LIMIT_PER_MINUTE`).
     pub mcp_rate_limit_per_minute: u32,
+    /// Pre-auth per-client-IP rate limit for `/api/mcp` attempts per minute
+    /// (`MCP_AUTH_RATE_LIMIT_PER_MINUTE`).
+    pub mcp_auth_rate_limit_per_minute: u32,
     /// Base URL the embedded MCP server uses for its internal REST calls
     /// (`INTERNAL_API_BASE_URL`; default `http://127.0.0.1:<PORT>`).
     pub internal_api_base_url: String,
@@ -276,6 +279,12 @@ impl Config {
             .filter(|n| *n > 0)
             .unwrap_or(60);
 
+        let mcp_auth_rate_limit_per_minute = env::var("MCP_AUTH_RATE_LIMIT_PER_MINUTE")
+            .ok()
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(120);
+
         let internal_api_base_url = env::var("INTERNAL_API_BASE_URL")
             .ok()
             .map(|s| s.trim().trim_end_matches('/').to_string())
@@ -317,6 +326,7 @@ impl Config {
             webauthn_rp_name,
             mcp_allowed_hosts,
             mcp_rate_limit_per_minute,
+            mcp_auth_rate_limit_per_minute,
             internal_api_base_url,
         }
     }

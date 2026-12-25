@@ -56,9 +56,10 @@ Neue Tabelle `mcp_token` (Migration 21):
 
 Middleware `McpTokenAuth` (nur für `/api/mcp`):
 
+0. Pre-Auth-Rate-Limit pro Client-IP (`governor`, `MCP_AUTH_RATE_LIMIT_PER_MINUTE`, Default 120) vor jedem Token-Lookup → `429` bei Überschreitung.
 1. `Authorization: Bearer <token>` lesen, Token hashen, `mcp_token` + `app_user` laden (`is_active` prüfen, 401 bei unbekannt/widerrufen/blockiert).
 2. Rate-Limit pro Benutzer/Token (`governor`, `MCP_RATE_LIMIT_PER_MINUTE`, Default 60) → `429`.
-3. Kurzlebiges internes JWT für den Benutzer erzeugen (bestehender `jwt::generate_token`, z. B. 5 Minuten) und einen Request-Kontext `McpRequestContext { user_id, username, api_client }` in die Request-Extensions legen. `VinylApiClient` zeigt auf die lokale Backend-Basis-URL aus der Konfiguration (neues optionales `INTERNAL_API_BASE_URL`, Default `http://127.0.0.1:<PORT>`).
+3. Kurzlebiges internes JWT für den Benutzer erzeugen (bestehender `jwt::generate_token`, TTL `max(300 s, long_request_timeout_secs + 60 s)`) und einen Request-Kontext `McpRequestContext { user_id, username, api_client }` in die Request-Extensions legen. `VinylApiClient` zeigt auf die lokale Backend-Basis-URL aus der Konfiguration (neues optionales `INTERNAL_API_BASE_URL`, Default `http://127.0.0.1:<PORT>`).
 4. `last_used_at` nur gedrosselt aktualisieren (z. B. max. einmal pro 5 Minuten pro Token), um keine Schreiblast pro Request zu erzeugen.
 5. `Authorization`-Header in Logs nicht ausgeben (Trace-Layer loggt keine Header; zusätzlich keine Token-Werte in Fehlermeldungen).
 
@@ -83,7 +84,7 @@ Frontend: neue Komponente `McpSettingsComponent` in den Einstellungen (analog `P
 - `backend/src/routes/timeout.rs`: `/api/mcp` wird vom Standard-Request-Timeout ausgenommen, da MCP-Streams und lange Tool-Aufrufe (z. B. `sync_collection`) sonst abgebrochen würden; Tool-eigene HTTP-Timeouts (reqwest) begrenzen einzelne Aufrufe.
 - Rate-Limiter ist ein eigener `governor` im `AppState` (keyed nach `user_id`), damit `/api/mcp`-Aufrufe nicht das Auth-Login-Limit verbrauchen.
 - `allowed_origins` bleibt leer (keine Browser-Origins nötig); CORS wird nicht für `/api/mcp` geöffnet.
-- Neue Konfiguration (`MCP_ALLOWED_HOSTS`, `MCP_RATE_LIMIT_PER_MINUTE`, `INTERNAL_API_BASE_URL`) wird in `Config` validiert/geparst, in den Compose-Dateien (`docker-compose.yml`, `docker/docker-compose.registry.yml`, `docker/docker-compose.prod.yml`) aus `.env` durchgereicht und in `.env.example` sowie `docs/DEPLOYMENT.md` beschrieben; fehlende Werte fallen auf die oben genannten Defaults zurück.
+- Neue Konfiguration (`MCP_ALLOWED_HOSTS`, `MCP_RATE_LIMIT_PER_MINUTE`, `MCP_AUTH_RATE_LIMIT_PER_MINUTE`, `INTERNAL_API_BASE_URL`) wird in `Config` validiert/geparst, in den Compose-Dateien (`docker-compose.yml`, `docker/docker-compose.registry.yml`, `docker/docker-compose.prod.yml`) aus `.env` durchgereicht und in `.env.example` sowie `docs/DEPLOYMENT.md` beschrieben; fehlende Werte fallen auf die oben genannten Defaults zurück.
 
 ### 6. Tests
 

@@ -724,3 +724,24 @@ async fn test_mcp_tool_call_outlives_the_standard_request_timeout() {
         .unwrap_or_default();
     assert!(content.contains("slow_user"), "{content}");
 }
+
+#[tokio::test]
+async fn test_mcp_pre_auth_rate_limit_blocks_invalid_tokens_per_client_ip() {
+    let mut config = Config::from_env();
+    config.mcp_auth_rate_limit_per_minute = 2;
+    config.mcp_rate_limit_per_minute = 1_000;
+    let (app, state) = setup_with(config).await;
+    let user = insert_user(&state, "mcp_preauth", false).await;
+    let valid_token = create_token_direct(&state, user.id, "preauth").await;
+
+    // Two invalid-token attempts pass the pre-auth limit and fail authentication.
+    for _ in 0..2 {
+        let (status, _, body) = send(&app, mcp_init_request("vtm_invalid", "localhost")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert!(!body.to_string().contains("vtm_invalid"));
+    }
+
+    // The third attempt is stopped before the token lookup, even with a valid token.
+    let (status, _, _) = send(&app, mcp_init_request(&valid_token, "localhost")).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+}

@@ -5,12 +5,14 @@ edition = "2024"
 rust-version = "1.100"
 
 [workspace]
-members = ["crates/vinyl-api-types"]
-# `cargo test` / `clippy` / `llvm-cov` in backend/ also cover the shared API types crate
-default-members = [".", "crates/vinyl-api-types"]
+members = ["crates/vinyl-api-types", "crates/vinyl-mcp"]
+# `cargo test` / `clippy` / `llvm-cov` in backend/ also cover the shared crates
+default-members = [".", "crates/vinyl-api-types", "crates/vinyl-mcp"]
 
 [dependencies]
 vinyl-api-types = { path = "crates/vinyl-api-types" }
+vinyl-mcp = { path = "crates/vinyl-mcp" }
+rmcp = { version = "=3.17.0", features = ["transport-streamable-http-server"] }
 tokio = { version = "1", features = ["full"] }
 axum = "0.8"
 tower = { version = "0.5", features = ["util"] }

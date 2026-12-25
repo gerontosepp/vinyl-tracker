@@ -9,6 +9,8 @@
 
 ## Unreleased
 
+- **MCP-Server direkt im Backend (`#441`)**: Der MCP-Server läuft jetzt eingebettet im Backend als **Streamable HTTP** unter `/api/mcp` – KI-Assistenten verbinden sich per URL mit einem persönlichen Token aus **Einstellungen → MCP-Zugriff**, ohne lokales Binary. Tokens werden nur gehasht gespeichert, einmalig angezeigt, pro Konto auf 10 begrenzt und bei Widerruf, Blockierung, Löschung sowie jedem Passwort-Reset sofort ungültig; der Endpunkt ist pro Benutzer rate-limitiert (`MCP_RATE_LIMIT_PER_MINUTE`) und zusätzlich vor der Token-Prüfung per Client-IP begrenzt (`MCP_AUTH_RATE_LIMIT_PER_MINUTE`), außerdem prüft er den `Host`-Header (`MCP_ALLOWED_HOSTS`, Default aus `WEBAUTHN_RP_ID`/`CORS_ALLOWED_ORIGINS`). Tool-, Resource- und Prompt-Logik liegt einmalig im Shared Crate `backend/crates/vinyl-mcp`; das `vinyl-mcp-server`-Binary bleibt als dünner stdio-Wrapper für Clients ohne HTTP-Unterstützung. Neue Migration `21_add_mcp_tokens.sql` (`mcp_token`), Nginx-Streaming ohne Pufferung für `/api/mcp`, ADR-0029.
+
 ## v1.16.0 (2026-12-22)
 
 - **Label-Inbox nutzt den verfügbaren Platz (`#437`)**: Die Label-Inbox verwendet jetzt das breite App-Layout statt `max-w-4xl`; die Karten verteilen sich ab `xl` auf zwei Spalten und die Vorschlagstexte profitieren vom gewonnenen Platz. Kleinere Bildschirme bleiben einspaltig.

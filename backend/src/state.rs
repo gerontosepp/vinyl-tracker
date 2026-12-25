@@ -22,6 +22,14 @@ const MAX_PARALLEL_IDENTIFICATIONS: usize = 2;
 pub type AuthRateLimiter =
     RateLimiter<IpAddr, DefaultKeyedStateStore<IpAddr>, DefaultClock, NoOpMiddleware>;
 
+/// Per-user rate limiter for the embedded MCP endpoint.
+pub type McpRateLimiter =
+    RateLimiter<i64, DefaultKeyedStateStore<i64>, DefaultClock, NoOpMiddleware>;
+
+/// Pre-auth per-client-IP rate limiter for the embedded MCP endpoint.
+pub type McpAuthRateLimiter =
+    RateLimiter<IpAddr, DefaultKeyedStateStore<IpAddr>, DefaultClock, NoOpMiddleware>;
+
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
@@ -31,6 +39,10 @@ pub struct AppState {
     pub image_proxy: Arc<ImageProxyService>,
     pub roon: Arc<RoonService>,
     pub auth_rate_limiter: Arc<AuthRateLimiter>,
+    pub mcp_rate_limiter: Arc<McpRateLimiter>,
+    pub mcp_auth_rate_limiter: Arc<McpAuthRateLimiter>,
+    /// Shared HTTP client for the embedded MCP server's internal REST calls.
+    pub mcp_http_client: reqwest::Client,
     pub ai: Arc<AiClient>,
     pub identify_slots: Arc<Semaphore>,
     pub webauthn: Webauthn,
@@ -67,6 +79,20 @@ impl AppState {
         let limit = NonZeroU32::new(config.auth_rate_limit_for_period)
             .unwrap_or_else(|| NonZeroU32::new(10).unwrap());
         let auth_rate_limiter = Arc::new(RateLimiter::keyed(Quota::per_minute(limit)));
+        let mcp_limit = NonZeroU32::new(config.mcp_rate_limit_per_minute)
+            .unwrap_or_else(|| NonZeroU32::new(60).unwrap());
+        let mcp_rate_limiter = Arc::new(RateLimiter::keyed(Quota::per_minute(mcp_limit)));
+        let mcp_auth_limit = NonZeroU32::new(config.mcp_auth_rate_limit_per_minute)
+            .unwrap_or_else(|| NonZeroU32::new(120).unwrap());
+        let mcp_auth_rate_limiter = Arc::new(RateLimiter::keyed(Quota::per_minute(mcp_auth_limit)));
+        // Long tools (sync, price refresh, exports) may use the backend's long timeout; keep a
+        // margin so the backend's own timeout response arrives before the client aborts.
+        let mcp_http_client = crate::tls::http_client_builder()
+            .timeout(std::time::Duration::from_secs(
+                config.long_request_timeout_secs.saturating_add(10),
+            ))
+            .build()
+            .expect("Failed to build MCP HTTP client");
 
         let webauthn = crate::services::passkey_service::build_webauthn(&config)
             .unwrap_or_else(|e| panic!("Failed to initialize WebAuthn: {e}"));
@@ -79,6 +105,9 @@ impl AppState {
             image_proxy: Arc::new(image_proxy),
             roon: Arc::new(roon),
             auth_rate_limiter,
+            mcp_rate_limiter,
+            mcp_auth_rate_limiter,
+            mcp_http_client,
             ai: Arc::new(ai),
             identify_slots: Arc::new(Semaphore::new(MAX_PARALLEL_IDENTIFICATIONS)),
             webauthn,

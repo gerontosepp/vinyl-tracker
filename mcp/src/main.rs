@@ -1,11 +1,6 @@
-mod client;
-mod models;
-mod server;
-
-use client::VinylApiClient;
 use rmcp::ServiceExt;
-use server::{SERVER_NAME, SERVER_VERSION, VinylMcpServer};
 use std::env;
+use vinyl_mcp::{SERVER_NAME, SERVER_VERSION, VinylApiClient, VinylMcpServer};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

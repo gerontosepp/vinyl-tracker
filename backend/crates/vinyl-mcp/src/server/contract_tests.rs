@@ -615,7 +615,10 @@ async fn mock_backend() -> VinylMcpServer {
 #[tokio::test]
 async fn test_sync_collection_reports_all_counts() {
     let server = mock_backend().await;
-    let output = server.sync_collection().await.expect("sync must succeed");
+    let output = server
+        .sync_collection_impl(&server.client)
+        .await
+        .expect("sync must succeed");
     assert_eq!(
         output,
         "Sync completed successfully: 3 added, 2 updated, 1 removed (120 records in total)."
@@ -626,7 +629,10 @@ async fn test_sync_collection_reports_all_counts() {
 async fn test_add_to_collection_reports_sync_result() {
     let server = mock_backend().await;
     let output = server
-        .add_to_collection(Parameters(AddToCollectionArgs { release_id: 99 }))
+        .add_to_collection_impl(
+            &server.client,
+            Parameters(AddToCollectionArgs { release_id: 99 }),
+        )
         .await
         .expect("add must succeed");
     assert!(output.contains("release 99"), "{output}");
@@ -643,11 +649,14 @@ async fn test_add_to_collection_reports_sync_result() {
 async fn test_get_user_collection_passes_storage_filter_and_reports_slot() {
     let server = mock_backend().await;
     let output = server
-        .get_user_collection(Parameters(GetCollectionArgs {
-            storage_unit: Some("3".to_string()),
-            compartment: Some(2),
-            ..GetCollectionArgs::default()
-        }))
+        .get_user_collection_impl(
+            &server.client,
+            Parameters(GetCollectionArgs {
+                storage_unit: Some("3".to_string()),
+                compartment: Some(2),
+                ..GetCollectionArgs::default()
+            }),
+        )
         .await
         .expect("collection must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -656,7 +665,7 @@ async fn test_get_user_collection_passes_storage_filter_and_reports_slot() {
     assert_eq!(storage["compartment"], 2);
 
     let output = server
-        .get_user_collection(Parameters(GetCollectionArgs::default()))
+        .get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default()))
         .await
         .unwrap();
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -667,7 +676,10 @@ async fn test_get_user_collection_passes_storage_filter_and_reports_slot() {
 async fn test_get_record_placement_reports_slot_neighbors_and_moves() {
     let server = mock_backend().await;
     let output = server
-        .get_record_placement(Parameters(GetRecordPlacementArgs { discogs_id: 42 }))
+        .get_record_placement_impl(
+            &server.client,
+            Parameters(GetRecordPlacementArgs { discogs_id: 42 }),
+        )
         .await
         .expect("placement must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -679,7 +691,10 @@ async fn test_get_record_placement_reports_slot_neighbors_and_moves() {
     assert_eq!(json["moves"][0]["to"]["compartment"], 3);
 
     let output = server
-        .get_record_placement(Parameters(GetRecordPlacementArgs { discogs_id: 7 }))
+        .get_record_placement_impl(
+            &server.client,
+            Parameters(GetRecordPlacementArgs { discogs_id: 7 }),
+        )
         .await
         .expect("no shelf is not an error");
     assert_eq!(
@@ -692,7 +707,7 @@ async fn test_get_record_placement_reports_slot_neighbors_and_moves() {
 async fn test_get_storage_layout_reports_compartments() {
     let server = mock_backend().await;
     let output = server
-        .get_storage_layout()
+        .get_storage_layout_impl(&server.client)
         .await
         .expect("layout must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -709,7 +724,10 @@ async fn test_get_storage_layout_reports_compartments() {
 async fn test_get_top_records_includes_play_count() {
     let server = mock_backend().await;
     let output = server
-        .get_top_records(Parameters(AnalyticsDateRangeArgs::default()))
+        .get_top_records_impl(
+            &server.client,
+            Parameters(AnalyticsDateRangeArgs::default()),
+        )
         .await
         .expect("top records must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -721,7 +739,10 @@ async fn test_get_top_records_includes_play_count() {
 async fn test_get_top_artists_reports_counts_and_passes_the_period() {
     let server = mock_backend().await;
     let output = server
-        .get_top_artists(Parameters(AnalyticsDateRangeArgs::default()))
+        .get_top_artists_impl(
+            &server.client,
+            Parameters(AnalyticsDateRangeArgs::default()),
+        )
         .await
         .expect("top artists must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -730,10 +751,13 @@ async fn test_get_top_artists_reports_counts_and_passes_the_period() {
     assert_eq!(json[0]["recordCount"], 2);
 
     let output = server
-        .get_top_artists(Parameters(AnalyticsDateRangeArgs {
-            from: Some("2026-10-01".to_string()),
-            to: Some("2026-10-07".to_string()),
-        }))
+        .get_top_artists_impl(
+            &server.client,
+            Parameters(AnalyticsDateRangeArgs {
+                from: Some("2026-10-01".to_string()),
+                to: Some("2026-10-07".to_string()),
+            }),
+        )
         .await
         .unwrap();
     assert!(output.contains("2026-10-01..2026-10-07"), "{output}");
@@ -743,7 +767,10 @@ async fn test_get_top_artists_reports_counts_and_passes_the_period() {
 async fn test_get_recent_listens_includes_record() {
     let server = mock_backend().await;
     let output = server
-        .get_recent_listens(Parameters(AnalyticsDateRangeArgs::default()))
+        .get_recent_listens_impl(
+            &server.client,
+            Parameters(AnalyticsDateRangeArgs::default()),
+        )
         .await
         .expect("recent listens must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -755,7 +782,7 @@ async fn test_get_recent_listens_includes_record() {
 async fn test_get_collection_value_includes_currency() {
     let server = mock_backend().await;
     let output = server
-        .get_collection_value()
+        .get_collection_value_impl(&server.client)
         .await
         .expect("collection value must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -767,9 +794,12 @@ async fn test_get_collection_value_includes_currency() {
 async fn test_scan_barcode_returns_recognized_record() {
     let server = mock_backend().await;
     let output = server
-        .scan_barcode(Parameters(ScanBarcodeArgs {
-            barcode: "known".to_string(),
-        }))
+        .scan_barcode_impl(
+            &server.client,
+            Parameters(ScanBarcodeArgs {
+                barcode: "known".to_string(),
+            }),
+        )
         .await
         .expect("scan must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -780,9 +810,12 @@ async fn test_scan_barcode_returns_recognized_record() {
 async fn test_scan_barcode_returns_discogs_suggestions_for_unknown_barcode() {
     let server = mock_backend().await;
     let output = server
-        .scan_barcode(Parameters(ScanBarcodeArgs {
-            barcode: "unknown".to_string(),
-        }))
+        .scan_barcode_impl(
+            &server.client,
+            Parameters(ScanBarcodeArgs {
+                barcode: "unknown".to_string(),
+            }),
+        )
         .await
         .expect("scan result with suggestions must be returned, not an error");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -794,11 +827,14 @@ async fn test_scan_barcode_returns_discogs_suggestions_for_unknown_barcode() {
 async fn test_search_discogs_passes_structured_filters() {
     let server = mock_backend().await;
     let output = server
-        .search_discogs(Parameters(SearchDiscogsArgs {
-            catno: Some("SHVL 804".to_string()),
-            label: Some("Harvest".to_string()),
-            ..SearchDiscogsArgs::default()
-        }))
+        .search_discogs_impl(
+            &server.client,
+            Parameters(SearchDiscogsArgs {
+                catno: Some("SHVL 804".to_string()),
+                label: Some("Harvest".to_string()),
+                ..SearchDiscogsArgs::default()
+            }),
+        )
         .await
         .expect("search must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -810,7 +846,10 @@ async fn test_search_discogs_passes_structured_filters() {
 async fn test_get_label_inbox_returns_images() {
     let server = mock_backend().await;
     let result = server
-        .get_label_inbox(Parameters(GetLabelInboxArgs { limit: Some(2) }))
+        .get_label_inbox_impl(
+            &server.client,
+            Parameters(GetLabelInboxArgs { limit: Some(2) }),
+        )
         .await
         .expect("inbox must succeed");
     let json = serde_json::to_value(&result).unwrap();
@@ -843,31 +882,40 @@ async fn test_get_label_inbox_returns_images() {
 async fn test_resolve_label_photo_sets_status() {
     let server = mock_backend().await;
     let output = server
-        .resolve_label_photo(Parameters(ResolveLabelPhotoArgs {
-            id: 5,
-            status: "identified".to_string(),
-            discogs_id: Some(804),
-        }))
+        .resolve_label_photo_impl(
+            &server.client,
+            Parameters(ResolveLabelPhotoArgs {
+                id: 5,
+                status: "identified".to_string(),
+                discogs_id: Some(804),
+            }),
+        )
         .await
         .expect("resolve must succeed");
     assert_eq!(output, "Label photo 5 marked as identified.");
 
     let err = server
-        .resolve_label_photo(Parameters(ResolveLabelPhotoArgs {
-            id: 5,
-            status: "done".to_string(),
-            discogs_id: None,
-        }))
+        .resolve_label_photo_impl(
+            &server.client,
+            Parameters(ResolveLabelPhotoArgs {
+                id: 5,
+                status: "done".to_string(),
+                discogs_id: None,
+            }),
+        )
         .await
         .unwrap_err();
     assert!(err.contains("Invalid status 'done'"), "{err}");
 
     let err = server
-        .resolve_label_photo(Parameters(ResolveLabelPhotoArgs {
-            id: 404,
-            status: "failed".to_string(),
-            discogs_id: None,
-        }))
+        .resolve_label_photo_impl(
+            &server.client,
+            Parameters(ResolveLabelPhotoArgs {
+                id: 404,
+                status: "failed".to_string(),
+                discogs_id: None,
+            }),
+        )
         .await
         .unwrap_err();
     assert!(err.starts_with("Backend error 404"), "{err}");
@@ -877,7 +925,10 @@ async fn test_resolve_label_photo_sets_status() {
 async fn test_add_to_want_to_have_surfaces_other_backend_errors() {
     let server = mock_backend().await;
     let err = server
-        .add_to_want_to_have(Parameters(AddToWantToHaveArgs { discogs_id: 999 }))
+        .add_to_want_to_have_impl(
+            &server.client,
+            Parameters(AddToWantToHaveArgs { discogs_id: 999 }),
+        )
         .await
         .expect_err("backend 400 must surface");
     assert_eq!(
@@ -921,13 +972,16 @@ async fn test_label_prompts_require_confirmation() {
 async fn test_create_manual_record_reports_the_negative_id() {
     let server = mock_backend().await;
     let output = server
-        .create_manual_record(Parameters(CreateManualRecordArgs {
-            artist: "Die Sterne".to_string(),
-            title: "Posen".to_string(),
-            format: "LP".to_string(),
-            barcode: Some("4006381333931".to_string()),
-            ..CreateManualRecordArgs::default()
-        }))
+        .create_manual_record_impl(
+            &server.client,
+            Parameters(CreateManualRecordArgs {
+                artist: "Die Sterne".to_string(),
+                title: "Posen".to_string(),
+                format: "LP".to_string(),
+                barcode: Some("4006381333931".to_string()),
+                ..CreateManualRecordArgs::default()
+            }),
+        )
         .await
         .expect("create must succeed");
     let created: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -936,11 +990,14 @@ async fn test_create_manual_record_reports_the_negative_id() {
     assert_eq!(created["placement"]["slot"]["compartment"], 2);
 
     let err = server
-        .create_manual_record(Parameters(CreateManualRecordArgs {
-            artist: "Die Sterne".to_string(),
-            format: "LP".to_string(),
-            ..CreateManualRecordArgs::default()
-        }))
+        .create_manual_record_impl(
+            &server.client,
+            Parameters(CreateManualRecordArgs {
+                artist: "Die Sterne".to_string(),
+                format: "LP".to_string(),
+                ..CreateManualRecordArgs::default()
+            }),
+        )
         .await
         .unwrap_err();
     assert!(
@@ -953,7 +1010,7 @@ async fn test_create_manual_record_reports_the_negative_id() {
 async fn test_check_manual_record_lists_candidates() {
     let server = mock_backend().await;
     let output = server
-        .check_manual_record(Parameters(CheckManualRecordArgs { id: -7 }))
+        .check_manual_record_impl(&server.client, Parameters(CheckManualRecordArgs { id: -7 }))
         .await
         .expect("check must succeed");
     let candidates: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -962,7 +1019,7 @@ async fn test_check_manual_record_lists_candidates() {
     assert_eq!(candidates[0]["inCollection"], serde_json::json!([555]));
 
     let none = server
-        .check_manual_record(Parameters(CheckManualRecordArgs { id: -8 }))
+        .check_manual_record_impl(&server.client, Parameters(CheckManualRecordArgs { id: -8 }))
         .await
         .expect("check must succeed");
     assert_eq!(none, "No Discogs release found for manual record -8.");
@@ -981,7 +1038,7 @@ async fn test_take_over_manual_record_passes_mode_and_target() {
     };
 
     let output = server
-        .take_over_manual_record(args(None, None))
+        .take_over_manual_record_impl(&server.client, args(None, None))
         .await
         .expect("takeover must succeed");
     let result: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -991,7 +1048,7 @@ async fn test_take_over_manual_record_passes_mode_and_target() {
     assert_eq!(result["record"]["listen_count"], 2);
 
     let merged = server
-        .take_over_manual_record(args(Some(TakeoverMode::Merge), Some(556)))
+        .take_over_manual_record_impl(&server.client, args(Some(TakeoverMode::Merge), Some(556)))
         .await
         .expect("merge must succeed");
     let merged: serde_json::Value = serde_json::from_str(&merged).unwrap();
@@ -999,7 +1056,7 @@ async fn test_take_over_manual_record_passes_mode_and_target() {
     assert_eq!(merged["instanceId"], 556);
 
     let err = server
-        .take_over_manual_record(args(Some(TakeoverMode::Merge), None))
+        .take_over_manual_record_impl(&server.client, args(Some(TakeoverMode::Merge), None))
         .await
         .unwrap_err();
     assert!(err.contains("555, 556"), "{err}");
@@ -1021,7 +1078,10 @@ async fn test_take_over_manual_record_passes_mode_and_target() {
 #[tokio::test]
 async fn test_get_want_to_have_returns_the_list() {
     let server = mock_backend().await;
-    let output = server.get_want_to_have().await.expect("list must succeed");
+    let output = server
+        .get_want_to_have_impl(&server.client)
+        .await
+        .expect("list must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
     assert_eq!(json[0]["id"], 5);
     assert_eq!(json[0]["discogs_id"], 777);
@@ -1033,7 +1093,10 @@ async fn test_get_want_to_have_returns_the_list() {
 async fn test_add_to_want_to_have_reports_the_new_entry() {
     let server = mock_backend().await;
     let output = server
-        .add_to_want_to_have(Parameters(AddToWantToHaveArgs { discogs_id: 321 }))
+        .add_to_want_to_have_impl(
+            &server.client,
+            Parameters(AddToWantToHaveArgs { discogs_id: 321 }),
+        )
         .await
         .expect("add must succeed");
     assert!(output.contains("Phaedra"), "{output}");
@@ -1045,7 +1108,10 @@ async fn test_add_to_want_to_have_reports_the_new_entry() {
 async fn test_add_to_want_to_have_explains_duplicates() {
     let server = mock_backend().await;
     let err = server
-        .add_to_want_to_have(Parameters(AddToWantToHaveArgs { discogs_id: 888 }))
+        .add_to_want_to_have_impl(
+            &server.client,
+            Parameters(AddToWantToHaveArgs { discogs_id: 888 }),
+        )
         .await
         .expect_err("owned record must be refused");
     assert_eq!(
@@ -1058,13 +1124,19 @@ async fn test_add_to_want_to_have_explains_duplicates() {
 async fn test_remove_from_want_to_have_succeeds_and_reports_unknown_ids() {
     let server = mock_backend().await;
     let output = server
-        .remove_from_want_to_have(Parameters(RemoveFromWantToHaveArgs { id: 5 }))
+        .remove_from_want_to_have_impl(
+            &server.client,
+            Parameters(RemoveFromWantToHaveArgs { id: 5 }),
+        )
         .await
         .expect("remove must succeed");
     assert_eq!(output, "Removed entry 5 from the Want-to-Have list.");
 
     let err = server
-        .remove_from_want_to_have(Parameters(RemoveFromWantToHaveArgs { id: 99 }))
+        .remove_from_want_to_have_impl(
+            &server.client,
+            Parameters(RemoveFromWantToHaveArgs { id: 99 }),
+        )
         .await
         .expect_err("unknown id must fail");
     assert!(err.contains("404"), "{err}");
@@ -1074,10 +1146,13 @@ async fn test_remove_from_want_to_have_succeeds_and_reports_unknown_ids() {
 async fn test_get_want_to_have_sources_returns_versions_and_shop_links() {
     let server = mock_backend().await;
     let output = server
-        .get_want_to_have_sources(Parameters(GetWantToHaveSourcesArgs {
-            id: 5,
-            release_id: None,
-        }))
+        .get_want_to_have_sources_impl(
+            &server.client,
+            Parameters(GetWantToHaveSourcesArgs {
+                id: 5,
+                release_id: None,
+            }),
+        )
         .await
         .expect("sources must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -1092,10 +1167,13 @@ async fn test_get_want_to_have_sources_returns_versions_and_shop_links() {
 async fn test_get_want_to_have_sources_with_release_id_returns_that_versions_stats() {
     let server = mock_backend().await;
     let output = server
-        .get_want_to_have_sources(Parameters(GetWantToHaveSourcesArgs {
-            id: 5,
-            release_id: Some(101),
-        }))
+        .get_want_to_have_sources_impl(
+            &server.client,
+            Parameters(GetWantToHaveSourcesArgs {
+                id: 5,
+                release_id: Some(101),
+            }),
+        )
         .await
         .expect("stats must succeed");
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -1108,10 +1186,13 @@ async fn test_get_want_to_have_sources_with_release_id_returns_that_versions_sta
 async fn test_get_want_to_have_sources_reports_unknown_entries() {
     let server = mock_backend().await;
     let err = server
-        .get_want_to_have_sources(Parameters(GetWantToHaveSourcesArgs {
-            id: 99,
-            release_id: None,
-        }))
+        .get_want_to_have_sources_impl(
+            &server.client,
+            Parameters(GetWantToHaveSourcesArgs {
+                id: 99,
+                release_id: None,
+            }),
+        )
         .await
         .expect_err("unknown entry must fail");
     assert!(err.contains("404"), "{err}");
@@ -1121,10 +1202,13 @@ async fn test_get_want_to_have_sources_reports_unknown_entries() {
 async fn test_get_want_to_have_sources_reports_versions_outside_the_master() {
     let server = mock_backend().await;
     let err = server
-        .get_want_to_have_sources(Parameters(GetWantToHaveSourcesArgs {
-            id: 5,
-            release_id: Some(999),
-        }))
+        .get_want_to_have_sources_impl(
+            &server.client,
+            Parameters(GetWantToHaveSourcesArgs {
+                id: 5,
+                release_id: Some(999),
+            }),
+        )
         .await
         .expect_err("foreign release must fail");
     assert!(err.contains("404"), "{err}");
@@ -1142,7 +1226,7 @@ fn test_get_want_to_have_sources_args_make_release_id_optional() {
 async fn test_collection_page_drops_app_only_fields_and_whitespace() {
     let server = mock_backend().await;
     let output = server
-        .get_user_collection(Parameters(GetCollectionArgs::default()))
+        .get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default()))
         .await
         .expect("collection must succeed");
 
@@ -1174,10 +1258,13 @@ async fn test_collection_page_drops_app_only_fields_and_whitespace() {
 async fn test_unplayed_collection_page_is_trimmed_too() {
     let server = mock_backend().await;
     let output = server
-        .get_unplayed_records(Parameters(GetUnplayedRecordsArgs {
-            page: None,
-            per_page: None,
-        }))
+        .get_unplayed_records_impl(
+            &server.client,
+            Parameters(GetUnplayedRecordsArgs {
+                page: None,
+                per_page: None,
+            }),
+        )
         .await
         .expect("unplayed records must succeed");
 
@@ -1268,7 +1355,7 @@ async fn test_rejected_token_is_refreshed_and_the_call_retried() {
     let (server, logins) = auth_mock_backend(logins).await;
 
     let output = server
-        .get_user_collection(Parameters(GetCollectionArgs::default()))
+        .get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default()))
         .await
         .expect("the retried call must succeed");
 
@@ -1286,9 +1373,9 @@ async fn test_parallel_calls_share_one_login() {
     let (server, logins) = auth_mock_backend(logins).await;
 
     let (a, b, c) = tokio::join!(
-        server.get_user_collection(Parameters(GetCollectionArgs::default())),
-        server.get_user_collection(Parameters(GetCollectionArgs::default())),
-        server.get_user_collection(Parameters(GetCollectionArgs::default())),
+        server.get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default())),
+        server.get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default())),
+        server.get_user_collection_impl(&server.client, Parameters(GetCollectionArgs::default())),
     );
 
     assert!(

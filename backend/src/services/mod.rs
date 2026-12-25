@@ -11,6 +11,7 @@ pub mod label_photo_service;
 pub mod manual_record_service;
 pub mod manual_takeover_service;
 pub mod marketplace;
+pub mod mcp_token_service;
 pub mod passkey_service;
 pub mod print;
 pub mod purchase_sources;

@@ -26,7 +26,7 @@ done < <(grep -rn "toolchain: " .github/workflows/*.yml)
 
 # The MSRV in the manifests must be the pin's minor version (1.100 for 1.100.0).
 msrv="${pinned%.*}"
-for manifest in backend/Cargo.toml backend/crates/vinyl-api-types/Cargo.toml mcp/Cargo.toml; do
+for manifest in backend/Cargo.toml backend/crates/vinyl-api-types/Cargo.toml backend/crates/vinyl-mcp/Cargo.toml mcp/Cargo.toml; do
   declared="$(sed -n 's/^rust-version = "\([^"]*\)".*/\1/p' "$manifest" | head -n 1)"
   if [[ -z "$declared" ]]; then
     echo "::error::$manifest does not declare rust-version"

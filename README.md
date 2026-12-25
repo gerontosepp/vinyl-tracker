@@ -29,10 +29,10 @@ The project follows a modern containerized micro-architecture:
 
 ### MCP Server (AI Integration)
 - **Language**: Rust
-- **Framework**: `rmcp` (v3.5) official MCP SDK
-- **Communication**: REST client against the Backend over stdio JSON-RPC.
-- **API Contract**: Request/response types are shared with the backend via the crate `vinyl-api-types` (`backend/crates/vinyl-api-types`), so MCP and backend always agree on the JSON format. Use an MCP binary built from the same version as the backend.
-- **Location**: `mcp/` directory.
+- **Framework**: `rmcp` (v3.17) official MCP SDK
+- **Communication**: Streamable HTTP directly in the backend at `/api/mcp` (personal bearer tokens) or the native stdio binary `vinyl-mcp-server`; both use the shared `vinyl-mcp` crate (`backend/crates/vinyl-mcp`) which calls the backend REST API.
+- **API Contract**: Request/response types are shared with the backend via the crate `vinyl-api-types` (`backend/crates/vinyl-api-types`), so MCP and backend always agree on the JSON format.
+- **Location**: shared implementation `backend/crates/vinyl-mcp/`, stdio binary `mcp/`.
 
 ### Infrastructure
 - **Docker Compose**: Orchestrates the Frontend, Backend, and Database services.
@@ -41,7 +41,7 @@ The project follows a modern containerized micro-architecture:
 ## Features
 
 - **Eyoyo EY-009P & Hardware Scanner Support**: Seamless, hands-free 1D barcode and 2D QR code scanning via global HID Keyboard Wedge listener. Configurable scanner modes (*Externer Hardware-Scanner*, *Interner Kamera-Scanner*, *Hybrid*), optional audio feedback (beep), live scanner testing area in Settings, and battery-friendly operation (camera stays powered off in hardware mode).
-- **Model Context Protocol (MCP)**: Native Rust MCP server with 35 tools, `vinyl://` resources and prompts to query and manage your vinyl collection, add releases, update Goldmine condition grading, refresh market values, inspect Roon status and audio zones, trigger local Roon playback, read and maintain the Want-to-Have list (`get_want_to_have`, `add_to_want_to_have`, `remove_from_want_to_have`), look up where to buy a wanted record (`get_want_to_have_sources`), get random recommendations, view unplayed records, fetch album tracklists, search Discogs, log listen events directly or via barcode, and inspect analytics from AI assistants via MCP.
+- **Model Context Protocol (MCP)**: Native Rust MCP server with 35 tools, `vinyl://` resources and prompts to query and manage your vinyl collection, add releases, update Goldmine condition grading, refresh market values, inspect Roon status and audio zones, trigger local Roon playback, read and maintain the Want-to-Have list (`get_want_to_have`, `add_to_want_to_have`, `remove_from_want_to_have`), look up where to buy a wanted record (`get_want_to_have_sources`), get random recommendations, view unplayed records, fetch album tracklists, search Discogs, log listen events directly or via barcode, and inspect analytics from AI assistants via MCP. The embedded endpoint `https://<domain>/api/mcp` (Streamable HTTP) uses personal, revocable tokens created in **Settings → MCP access** (shown once, revoked automatically on password reset); the stdio binary remains available for clients without HTTP support (ADR-0029).
 - **Roon Control & Local Playback**: Direct integration with the official Roon API (WebSocket MOO/1 protocol). Configure your local Roon Core in Settings, select playback zones, and trigger playback ("Auf Roon abspielen" / Play Now) directly from the record detail modal or via the MCP tool `play_record_on_roon`.
 - **Random Record Recommendations**: Get random vinyl suggestions (`/api/collection/random`) with optional genre filter and "unplayed only" mode.
 - **Unplayed Records ("Shelf of Shame")**: Dedicated endpoint (`/api/collection/unplayed`) to quickly find and listen to albums you have never played.
@@ -303,7 +303,23 @@ The project includes GitHub Actions workflows:
 
 ## Model Context Protocol (MCP) Server
 
-Vinyl Tracker provides a native Rust MCP Server located in `mcp/` to interact with your vinyl collection via LLMs and AI assistants:
+Vinyl Tracker embeds the MCP server directly in the backend. Create a personal token under **Settings → MCP access** and connect an HTTP-capable MCP client to `https://<domain>/api/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "vinyl-tracker": {
+      "type": "http",
+      "url": "https://vinyl.example.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer vtm_your_token"
+      }
+    }
+  }
+}
+```
+
+For clients without Streamable HTTP support, the native stdio binary remains available in `mcp/` and uses the same shared implementation:
 
 ```bash
 # Build the binary
@@ -311,7 +327,7 @@ cd mcp
 cargo build --release
 ```
 
-Config snippet for an MCP client (`mcp_config.json`):
+Config snippet for a stdio MCP client (`mcp_config.json`):
 
 ```json
 {

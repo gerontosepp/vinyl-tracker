@@ -7,6 +7,7 @@ use crate::{
             AiConnectionDto, AiConnectionTestDto, AiModelsDto, AiPresetDto, SaveAiConnectionRequest,
         },
         label_photo::{OpenRouterSettingsDto, UpdateOpenRouterSettingsRequest},
+        mcp_token::{CreateMcpTokenRequest, CreatedMcpTokenDto, McpTokenDto},
         passkey::{
             AdminResetPasskeysDto, DeletePasskeyRequest, PasskeyChallengeDto, PasskeyDto,
             PasskeyLoginFinishRequest, RegisterPasskeyFinishRequest, RegisterPasskeyStartRequest,
@@ -18,8 +19,8 @@ use crate::{
         },
     },
     services::{
-        ai_connection_service::AiConnectionService, passkey_service::PasskeyService,
-        user_service::UserService,
+        ai_connection_service::AiConnectionService, mcp_token_service::McpTokenService,
+        passkey_service::PasskeyService, user_service::UserService,
     },
     state::AppState,
 };
@@ -496,6 +497,39 @@ pub async fn admin_reset_passkeys_handler(
     Ok(Json(AdminResetPasskeysDto { removed }))
 }
 
+pub async fn list_mcp_tokens_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+) -> Result<Json<Vec<McpTokenDto>>, AppError> {
+    Ok(Json(McpTokenService::list(&state.pool, user.id).await?))
+}
+
+pub async fn create_mcp_token_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Json(payload): Json<CreateMcpTokenRequest>,
+) -> Result<(StatusCode, Json<CreatedMcpTokenDto>), AppError> {
+    let dto = McpTokenService::create(&state.pool, user.id, payload).await?;
+    tracing::info!(
+        "User {:?} created MCP token {:?} (id {}, prefix {})",
+        user.username,
+        dto.name,
+        dto.id,
+        dto.prefix
+    );
+    Ok((StatusCode::CREATED, Json(dto)))
+}
+
+pub async fn revoke_mcp_token_handler(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, AppError> {
+    McpTokenService::revoke(&state.pool, user.id, id).await?;
+    tracing::info!("User {:?} revoked MCP token id {id}", user.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn logout_handler(State(state): State<AppState>) -> impl IntoResponse {
     let mut headers = HeaderMap::new();
     headers.insert(header::SET_COOKIE, make_clearing_cookie(&state.config));
@@ -541,6 +575,11 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/passkeys", get(list_passkeys_handler))
         .route("/passkeys/{id}", delete(delete_passkey_handler))
         .route("/me", get(get_me_handler))
+        .route(
+            "/me/mcp-tokens",
+            get(list_mcp_tokens_handler).post(create_mcp_token_handler),
+        )
+        .route("/me/mcp-tokens/{id}", delete(revoke_mcp_token_handler))
         .route("/me/discogs", put(update_discogs_handler))
         .route(
             "/me/openrouter",

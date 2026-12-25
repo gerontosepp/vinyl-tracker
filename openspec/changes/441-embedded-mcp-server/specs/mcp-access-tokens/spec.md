@@ -44,6 +44,20 @@ Ein angemeldeter Benutzer MUST seine MCP-Tokens unter `GET /api/users/me/mcp-tok
 - **WHEN** ein Benutzer `DELETE /api/users/me/mcp-tokens/{id}` für ein Token eines anderen Kontos aufruft
 - **THEN** antwortet das Backend mit `404` und lässt das Token bestehen
 
+### Requirement: Token-Widerruf bei Passwort-Reset
+
+Ein erfolgreicher Passwort-Reset – sowohl die Selbstbedienung über `POST /api/users/reset-password` als auch der Admin-Reset über `POST /api/users/{id}/reset-password` – MUST alle bestehenden MCP-Tokens des betroffenen Benutzers widerrufen. Alte Tokens MUST danach mit `401` abgelehnt werden. Ein reiner Logout widerruft Tokens nicht, da Tokens unabhängig von Sitzungen sind.
+
+#### Scenario: Selbstbedienungs-Reset widerruft Tokens
+
+- **WHEN** ein Benutzer sein Passwort über `POST /api/users/reset-password` zurücksetzt und danach ein zuvor angelegtes MCP-Token gegen `/api/mcp` verwendet
+- **THEN** antwortet das Backend mit `401` und das Token ist aus der Token-Liste entfernt
+
+#### Scenario: Admin-Reset widerruft Tokens
+
+- **WHEN** ein Admin das Passwort eines Benutzers über `POST /api/users/{id}/reset-password` zurücksetzt
+- **THEN** sind alle MCP-Tokens dieses Benutzers widerrufen und deren Verwendung liefert `401`
+
 ### Requirement: Authentifizierung und Kontobindung
 
 Ein MCP-Token MUST als `Authorization: Bearer <Token>` gegen `/api/mcp` authentifizieren und den Zugriff auf die Daten des zugehörigen Benutzers beschränken. Fehlende, ungültige oder widerrufene Tokens MUST mit `401` abgelehnt werden. Ein blockiertes oder gelöschtes Konto MUST mit seinem Token sofort abgewiesen werden (`401` bei Blockierung), auch wenn das Token nicht widerrufen wurde. Tokens dürfen keine Admin-Rechte übernehmen, sofern der Benutzer nicht Admin ist.

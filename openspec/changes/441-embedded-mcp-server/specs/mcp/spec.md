@@ -34,7 +34,7 @@ Der Server MUST im `initialize`-Handshake als `serverInfo` den Namen `vinyl-mcp-
 
 ### Requirement: Streamable-HTTP-Endpunkt im Backend
 
-Das Backend MUST unter `/api/mcp` einen MCP-konformen Streamable-HTTP-Endpunkt (JSON-RPC über `POST`, optionale SSE-Antworten, Session-Handling) bereitstellen. Der Endpunkt MUST ausschließlich mit einem gültigen persönlichen MCP-Token (`Authorization: Bearer <Token>`) nutzbar sein; fehlende oder ungültige Tokens MUST mit `401` abgelehnt werden. Die Route MUST über das bestehende Frontend-Nginx unter `/api` erreichbar sein und Streaming-Antworten ohne Pufferung durchlassen.
+Das Backend MUST unter `/api/mcp` einen MCP-konformen Streamable-HTTP-Endpunkt ohne serverseitige Sessions (JSON-RPC über `POST`, optionale SSE-Antworten) bereitstellen. Der Endpunkt MUST ausschließlich mit einem gültigen persönlichen MCP-Token (`Authorization: Bearer <Token>`) nutzbar sein; fehlende oder ungültige Tokens MUST mit `401` abgelehnt werden. Die Route MUST über das bestehende Frontend-Nginx unter `/api` erreichbar sein und Streaming-Antworten ohne Pufferung durchlassen.
 
 #### Scenario: MCP über URL verbinden
 

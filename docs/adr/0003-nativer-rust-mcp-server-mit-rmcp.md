@@ -1,6 +1,6 @@
 # ADR-0003: Nativer Rust Model Context Protocol (MCP) Server mit `rmcp` SDK
 
-* **Status:** Accepted
+* **Status:** Accepted (durch [ADR-0029](0029-eingebetteter-mcp-server-streamable-http.md) ergänzt: Streamable HTTP im Backend, stdio bleibt)
 * **Datum:** 2026-10-17
 * **Beteiligte:** Entwicklungsteam / Core Maintainer
 * **Kontextbezug:** GitHub Issues [#106](https://github.com/gerontosepp/vinyl-tracker/issues/106), [#107](https://github.com/gerontosepp/vinyl-tracker/issues/107), Pull Requests [#109](https://github.com/gerontosepp/vinyl-tracker/pull/109), [#110](https://github.com/gerontosepp/vinyl-tracker/pull/110)

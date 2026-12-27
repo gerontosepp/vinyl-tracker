@@ -3,6 +3,7 @@ pub mod analytics;
 pub mod collection;
 pub mod discogs;
 pub mod label_photo;
+pub mod mcp_token;
 pub mod passkey;
 pub mod record;
 pub mod roon;

@@ -22,12 +22,25 @@ impl VinylApiClient {
         username: Option<String>,
         password: Option<String>,
     ) -> Self {
-        let clean_base = base_url.trim_end_matches('/').to_string();
-        let http_client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(30))
+        // Long-running tools (Discogs sync, price refresh, exports) may take minutes; allow the
+        // backend's long-request timeout plus a small margin.
+        let http_client = crate::tls::http_client_builder()
+            .timeout(std::time::Duration::from_secs(310))
             .build()
             .expect("Failed to build HTTP client");
+        Self::with_http_client(base_url, token, username, password, http_client)
+    }
 
+    /// Builds a client around an existing pooled `reqwest::Client` (used by the embedded HTTP
+    /// endpoint so concurrent tool calls share one connection pool).
+    pub fn with_http_client(
+        base_url: String,
+        token: Option<String>,
+        username: Option<String>,
+        password: Option<String>,
+        http_client: reqwest::Client,
+    ) -> Self {
+        let clean_base = base_url.trim_end_matches('/').to_string();
         Self {
             base_url: clean_base,
             http_client,

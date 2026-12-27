@@ -11,6 +11,8 @@ import {
   PasskeyInfo,
   PasskeyChallenge,
   ResetPasskeysResult,
+  McpTokenInfo,
+  CreatedMcpToken,
   AnalyticsTopRecord,
   AnalyticsTopArtist,
   ResetResult,
@@ -292,6 +294,19 @@ export class ApiService {
   /** Admin action for a lost device: removes all passkeys of a user. */
   resetUserPasskeys(id: number): Observable<ResetPasskeysResult> {
     return this.http.delete<ResetPasskeysResult>(`${this.baseUrl}/users/${id}/passkeys`);
+  }
+
+  /** Personal MCP access tokens; the plaintext token is only returned by createMcpToken. */
+  listMcpTokens(): Observable<McpTokenInfo[]> {
+    return this.http.get<McpTokenInfo[]>(`${this.baseUrl}/users/me/mcp-tokens`);
+  }
+
+  createMcpToken(name: string): Observable<CreatedMcpToken> {
+    return this.http.post<CreatedMcpToken>(`${this.baseUrl}/users/me/mcp-tokens`, { name });
+  }
+
+  revokeMcpToken(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/users/me/mcp-tokens/${id}`);
   }
 
   logoutUser(): Observable<void> {

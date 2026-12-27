@@ -37,9 +37,9 @@ lock.packages[""].version = process.argv[1];
 fs.writeFileSync(file, JSON.stringify(lock, null, 2) + "\n");
 ' "$NEW_VERSION"
 
-echo "Updating Backend, shared API types and MCP server to $NEW_VERSION..."
-# Update Cargo.toml versions (backend workspace incl. vinyl-api-types, MCP server)
-for manifest in backend/Cargo.toml backend/crates/vinyl-api-types/Cargo.toml mcp/Cargo.toml; do
+echo "Updating Backend, shared crates and MCP server to $NEW_VERSION..."
+# Update Cargo.toml versions (backend workspace incl. vinyl-api-types/vinyl-mcp, MCP server)
+for manifest in backend/Cargo.toml backend/crates/vinyl-api-types/Cargo.toml backend/crates/vinyl-mcp/Cargo.toml mcp/Cargo.toml; do
     sedi "s/^version = \".*\"/version = \"$NEW_VERSION\"/" "$manifest"
 done
 (cd backend && cargo check >/dev/null 2>&1 || true)
@@ -54,7 +54,8 @@ node scripts/sync-release-info.js
 
 echo "Committing changes..."
 git add frontend/package.json frontend/package-lock.json backend/Cargo.toml backend/Cargo.lock README.md \
-    backend/crates/vinyl-api-types/Cargo.toml mcp/Cargo.toml mcp/Cargo.lock \
+    backend/crates/vinyl-api-types/Cargo.toml backend/crates/vinyl-mcp/Cargo.toml \
+    mcp/Cargo.toml mcp/Cargo.lock \
     frontend/src/app/core/constants/release-info.data.ts \
     frontend/public/assets/release-info.json
 git commit -m "chore(release): bump version to $NEW_VERSION"

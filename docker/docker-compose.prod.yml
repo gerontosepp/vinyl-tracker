@@ -42,6 +42,11 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-}
       WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Vinyl Tracker}
+      # Embedded MCP server (streamable HTTP at /api/mcp)
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      MCP_RATE_LIMIT_PER_MINUTE: ${MCP_RATE_LIMIT_PER_MINUTE:-60}
+      MCP_AUTH_RATE_LIMIT_PER_MINUTE: ${MCP_AUTH_RATE_LIMIT_PER_MINUTE:-120}
+      INTERNAL_API_BASE_URL: ${INTERNAL_API_BASE_URL:-}
       RUST_LOG: info,backend_rs=info,tower_http=info
       # Public self-registration stays first-run-only in production.
       ALLOW_PUBLIC_REGISTRATION: ${ALLOW_PUBLIC_REGISTRATION:-false}

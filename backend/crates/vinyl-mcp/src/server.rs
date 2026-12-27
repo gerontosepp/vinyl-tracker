@@ -89,6 +89,33 @@ impl VinylMcpServer {
             prompt_router: Self::prompt_router(),
         }
     }
+
+    /// Resolves the API client for one tool call. HTTP requests carry a per-user
+    /// `McpRequestContext` in the request extensions (injected by the backend middleware);
+    /// stdio requests fall back to the statically configured client.
+    fn api_from_extensions(&self, extensions: &rmcp::model::Extensions) -> Arc<VinylApiClient> {
+        extensions
+            .get::<http::request::Parts>()
+            .and_then(|parts| parts.extensions.get::<crate::McpRequestContext>())
+            .map(|ctx| ctx.client.clone())
+            .unwrap_or_else(|| self.client.clone())
+    }
+
+    fn api(
+        &self,
+        context: &rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Arc<VinylApiClient> {
+        self.api_from_extensions(&context.extensions)
+    }
+
+    /// Names of all tools registered in the shared router (used for transport parity checks).
+    pub fn tool_names(&self) -> Vec<String> {
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(|tool| tool.name.to_string())
+            .collect()
+    }
 }
 
 #[tool_router(router = tool_router)]
@@ -100,9 +127,20 @@ impl VinylMcpServer {
     )]
     async fn get_user_collection(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<GetCollectionArgs>,
     ) -> Result<String, String> {
-        let resp = self.client.get_collection(&args).await?;
+        let client = self.api(&context);
+        self.get_user_collection_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_user_collection_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<GetCollectionArgs>,
+    ) -> Result<String, String> {
+        let resp = client.get_collection(&args).await?;
         collection_page_json(&resp)
     }
 
@@ -111,8 +149,16 @@ impl VinylMcpServer {
         name = "sync_collection",
         description = "Synchronizes the local Vinyl Tracker database with the user's remote Discogs collection. Imports newly added albums and purges deleted releases."
     )]
-    async fn sync_collection(&self) -> Result<String, String> {
-        let result = self.client.sync_collection().await?;
+    async fn sync_collection(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.sync_collection_impl(&client).await
+    }
+
+    async fn sync_collection_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let result = client.sync_collection().await?;
         Ok(format!(
             "Sync completed successfully: {} added, {} updated, {} removed ({} records in total).",
             result.added, result.updated, result.removed, result.total
@@ -126,9 +172,19 @@ impl VinylMcpServer {
     )]
     async fn add_to_collection(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<AddToCollectionArgs>,
     ) -> Result<String, String> {
-        let result = self.client.add_to_collection(args.release_id).await?;
+        let client = self.api(&context);
+        self.add_to_collection_impl(&client, Parameters(args)).await
+    }
+
+    async fn add_to_collection_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<AddToCollectionArgs>,
+    ) -> Result<String, String> {
+        let result = client.add_to_collection(args.release_id).await?;
         let mut message = format!(
             "Successfully added release {} to collection. Sync result: {} added, {} updated, {} removed ({} records in total).",
             args.release_id, result.added, result.updated, result.removed, result.total
@@ -150,9 +206,20 @@ impl VinylMcpServer {
     )]
     async fn remove_from_collection(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<RemoveFromCollectionArgs>,
     ) -> Result<String, String> {
-        self.client
+        let client = self.api(&context);
+        self.remove_from_collection_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn remove_from_collection_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<RemoveFromCollectionArgs>,
+    ) -> Result<String, String> {
+        client
             .remove_from_collection(args.release_id, args.instance_id)
             .await?;
         Ok(format!(
@@ -166,8 +233,16 @@ impl VinylMcpServer {
         name = "get_want_to_have",
         description = "Returns the user's Want-to-Have list: records saved to listen to (e.g. via Roon) before owning them, newest first, with `id` (list entry), `discogs_id`, title, artist, year, format, genres and `created_at` (UTC). Records the user already owns are not listed. To play an entry on Roon, pass its artist and title to `play_record_on_roon` (this logs no listen)."
     )]
-    async fn get_want_to_have(&self) -> Result<String, String> {
-        let items = self.client.get_want_to_have().await?;
+    async fn get_want_to_have(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_want_to_have_impl(&client).await
+    }
+
+    async fn get_want_to_have_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let items = client.get_want_to_have().await?;
         if items.is_empty() {
             return Ok("The Want-to-Have list is empty.".to_string());
         }
@@ -182,9 +257,20 @@ impl VinylMcpServer {
     )]
     async fn add_to_want_to_have(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<AddToWantToHaveArgs>,
     ) -> Result<String, String> {
-        let item = self.client.add_to_want_to_have(args.discogs_id).await?;
+        let client = self.api(&context);
+        self.add_to_want_to_have_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn add_to_want_to_have_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<AddToWantToHaveArgs>,
+    ) -> Result<String, String> {
+        let item = client.add_to_want_to_have(args.discogs_id).await?;
         Ok(format!(
             "Added \"{}\" by {} (release {}) to the Want-to-Have list (entry id {}).",
             item.title, item.artist, item.discogs_id, item.id
@@ -198,9 +284,20 @@ impl VinylMcpServer {
     )]
     async fn remove_from_want_to_have(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<RemoveFromWantToHaveArgs>,
     ) -> Result<String, String> {
-        self.client.remove_from_want_to_have(args.id).await?;
+        let client = self.api(&context);
+        self.remove_from_want_to_have_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn remove_from_want_to_have_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<RemoveFromWantToHaveArgs>,
+    ) -> Result<String, String> {
+        client.remove_from_want_to_have(args.id).await?;
         Ok(format!(
             "Removed entry {} from the Want-to-Have list.",
             args.id
@@ -214,19 +311,29 @@ impl VinylMcpServer {
     )]
     async fn get_want_to_have_sources(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<GetWantToHaveSourcesArgs>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_want_to_have_sources_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_want_to_have_sources_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<GetWantToHaveSourcesArgs>,
     ) -> Result<String, String> {
         match args.release_id {
             Some(release_id) => {
-                let stats = self
-                    .client
+                let stats = client
                     .get_want_to_have_version_stats(args.id, release_id)
                     .await?;
                 serde_json::to_string(&stats)
                     .map_err(|e| format!("Failed to serialize version stats: {}", e))
             }
             None => {
-                let sources = self.client.get_want_to_have_sources(args.id).await?;
+                let sources = client.get_want_to_have_sources(args.id).await?;
                 serde_json::to_string(&sources)
                     .map_err(|e| format!("Failed to serialize sources: {}", e))
             }
@@ -240,9 +347,19 @@ impl VinylMcpServer {
     )]
     async fn scan_barcode(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<ScanBarcodeArgs>,
     ) -> Result<String, String> {
-        let result = self.client.scan_barcode(&args.barcode).await?;
+        let client = self.api(&context);
+        self.scan_barcode_impl(&client, Parameters(args)).await
+    }
+
+    async fn scan_barcode_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<ScanBarcodeArgs>,
+    ) -> Result<String, String> {
+        let result = client.scan_barcode(&args.barcode).await?;
         serde_json::to_string(&result)
             .map_err(|e| format!("Failed to serialize scan result: {}", e))
     }
@@ -254,9 +371,19 @@ impl VinylMcpServer {
     )]
     async fn log_record_listen(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<LogRecordListenArgs>,
     ) -> Result<String, String> {
-        let details = self.client.log_record_listen(args.id).await?;
+        let client = self.api(&context);
+        self.log_record_listen_impl(&client, Parameters(args)).await
+    }
+
+    async fn log_record_listen_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<LogRecordListenArgs>,
+    ) -> Result<String, String> {
+        let details = client.log_record_listen(args.id).await?;
         serde_json::to_string(&details)
             .map_err(|e| format!("Failed to serialize record details: {}", e))
     }
@@ -268,9 +395,19 @@ impl VinylMcpServer {
     )]
     async fn delete_scan(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<DeleteScanArgs>,
     ) -> Result<String, String> {
-        self.client.delete_scan(args.id).await
+        let client = self.api(&context);
+        self.delete_scan_impl(&client, Parameters(args)).await
+    }
+
+    async fn delete_scan_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<DeleteScanArgs>,
+    ) -> Result<String, String> {
+        client.delete_scan(args.id).await
     }
 
     /// Reset all listen events for the user.
@@ -278,8 +415,16 @@ impl VinylMcpServer {
         name = "reset_all_listens",
         description = "Resets (deletes) all logged listen events for the current user in Vinyl Tracker."
     )]
-    async fn reset_all_listens(&self) -> Result<String, String> {
-        let result = self.client.reset_all_listens().await?;
+    async fn reset_all_listens(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.reset_all_listens_impl(&client).await
+    }
+
+    async fn reset_all_listens_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let result = client.reset_all_listens().await?;
         Ok(format!(
             "{}. Deleted {} listen events.",
             result.message, result.deleted_count
@@ -293,10 +438,20 @@ impl VinylMcpServer {
     )]
     async fn get_recent_listens(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<AnalyticsDateRangeArgs>,
     ) -> Result<String, String> {
-        let listens = self
-            .client
+        let client = self.api(&context);
+        self.get_recent_listens_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_recent_listens_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<AnalyticsDateRangeArgs>,
+    ) -> Result<String, String> {
+        let listens = client
             .get_recent_listens(args.from.as_deref(), args.to.as_deref())
             .await?;
         serde_json::to_string(&listens)
@@ -310,10 +465,19 @@ impl VinylMcpServer {
     )]
     async fn get_top_records(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<AnalyticsDateRangeArgs>,
     ) -> Result<String, String> {
-        let top = self
-            .client
+        let client = self.api(&context);
+        self.get_top_records_impl(&client, Parameters(args)).await
+    }
+
+    async fn get_top_records_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<AnalyticsDateRangeArgs>,
+    ) -> Result<String, String> {
+        let top = client
             .get_top_records(args.from.as_deref(), args.to.as_deref())
             .await?;
         serde_json::to_string(&top).map_err(|e| format!("Failed to serialize top records: {}", e))
@@ -326,10 +490,19 @@ impl VinylMcpServer {
     )]
     async fn get_top_artists(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<AnalyticsDateRangeArgs>,
     ) -> Result<String, String> {
-        let top = self
-            .client
+        let client = self.api(&context);
+        self.get_top_artists_impl(&client, Parameters(args)).await
+    }
+
+    async fn get_top_artists_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<AnalyticsDateRangeArgs>,
+    ) -> Result<String, String> {
+        let top = client
             .get_top_artists(args.from.as_deref(), args.to.as_deref())
             .await?;
         serde_json::to_string(&top).map_err(|e| format!("Failed to serialize top artists: {}", e))
@@ -340,8 +513,16 @@ impl VinylMcpServer {
         name = "get_collection_value",
         description = "Fetches the estimated collection value (minimum, median, maximum) from Discogs for the authenticated user."
     )]
-    async fn get_collection_value(&self) -> Result<String, String> {
-        let val = self.client.get_collection_value().await?;
+    async fn get_collection_value(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_collection_value_impl(&client).await
+    }
+
+    async fn get_collection_value_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let val = client.get_collection_value().await?;
         serde_json::to_string(&val)
             .map_err(|e| format!("Failed to serialize collection value: {}", e))
     }
@@ -351,8 +532,16 @@ impl VinylMcpServer {
         name = "get_genre_breakdown",
         description = "Retrieves the genre distribution breakdown for the user's vinyl collection."
     )]
-    async fn get_genre_breakdown(&self) -> Result<String, String> {
-        let genres = self.client.get_genre_breakdown().await?;
+    async fn get_genre_breakdown(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_genre_breakdown_impl(&client).await
+    }
+
+    async fn get_genre_breakdown_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let genres = client.get_genre_breakdown().await?;
         serde_json::to_string(&genres)
             .map_err(|e| format!("Failed to serialize genre breakdown: {}", e))
     }
@@ -362,8 +551,16 @@ impl VinylMcpServer {
         name = "get_current_user",
         description = "Retrieves the authenticated user's profile information from Vinyl Tracker."
     )]
-    async fn get_current_user(&self) -> Result<String, String> {
-        let user = self.client.get_current_user().await?;
+    async fn get_current_user(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_current_user_impl(&client).await
+    }
+
+    async fn get_current_user_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let user = client.get_current_user().await?;
         serde_json::to_string(&user).map_err(|e| format!("Failed to serialize user profile: {}", e))
     }
     /// Pick a random record recommendation from the user's vinyl collection.
@@ -373,9 +570,19 @@ impl VinylMcpServer {
     )]
     async fn get_random_record(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<GetRandomRecordArgs>,
     ) -> Result<String, String> {
-        let release = self.client.get_random_record(&args).await?;
+        let client = self.api(&context);
+        self.get_random_record_impl(&client, Parameters(args)).await
+    }
+
+    async fn get_random_record_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<GetRandomRecordArgs>,
+    ) -> Result<String, String> {
+        let release = client.get_random_record(&args).await?;
         match release {
             Some(r) => serde_json::to_string(&r)
                 .map_err(|e| format!("Failed to serialize random record: {}", e)),
@@ -390,9 +597,20 @@ impl VinylMcpServer {
     )]
     async fn get_unplayed_records(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<GetUnplayedRecordsArgs>,
     ) -> Result<String, String> {
-        let resp = self.client.get_unplayed_records(&args).await?;
+        let client = self.api(&context);
+        self.get_unplayed_records_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_unplayed_records_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<GetUnplayedRecordsArgs>,
+    ) -> Result<String, String> {
+        let resp = client.get_unplayed_records(&args).await?;
         collection_page_json(&resp)
     }
 
@@ -403,9 +621,20 @@ impl VinylMcpServer {
     )]
     async fn get_record_details(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<GetRecordDetailsArgs>,
     ) -> Result<String, String> {
-        let details = self.client.get_record_details(args.id).await?;
+        let client = self.api(&context);
+        self.get_record_details_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_record_details_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<GetRecordDetailsArgs>,
+    ) -> Result<String, String> {
+        let details = client.get_record_details(args.id).await?;
         serde_json::to_string(&details)
             .map_err(|e| format!("Failed to serialize record details: {}", e))
     }
@@ -417,9 +646,19 @@ impl VinylMcpServer {
     )]
     async fn search_discogs(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<SearchDiscogsArgs>,
     ) -> Result<String, String> {
-        let resp = self.client.search_discogs(&args).await?;
+        let client = self.api(&context);
+        self.search_discogs_impl(&client, Parameters(args)).await
+    }
+
+    async fn search_discogs_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<SearchDiscogsArgs>,
+    ) -> Result<String, String> {
+        let resp = client.search_discogs(&args).await?;
         serde_json::to_string(&resp)
             .map_err(|e| format!("Failed to serialize Discogs search results: {}", e))
     }
@@ -429,8 +668,16 @@ impl VinylMcpServer {
         name = "get_roon_zones",
         description = "Retrieves the list of active Roon audio playback zones (zone ID, zone name, and playback state) from the configured Roon Core."
     )]
-    async fn get_roon_zones(&self) -> Result<String, String> {
-        let zones = self.client.get_roon_zones().await?;
+    async fn get_roon_zones(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_roon_zones_impl(&client).await
+    }
+
+    async fn get_roon_zones_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let zones = client.get_roon_zones().await?;
         serde_json::to_string(&zones).map_err(|e| format!("Failed to serialize Roon zones: {}", e))
     }
 
@@ -441,9 +688,20 @@ impl VinylMcpServer {
     )]
     async fn play_record_on_roon(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<PlayRecordOnRoonArgs>,
     ) -> Result<String, String> {
-        let resp = self.client.play_on_roon(&args).await?;
+        let client = self.api(&context);
+        self.play_record_on_roon_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn play_record_on_roon_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<PlayRecordOnRoonArgs>,
+    ) -> Result<String, String> {
+        let resp = client.play_on_roon(&args).await?;
         Ok(format!(
             "Roon playback initiated successfully: {} - {}. Core message: {}",
             args.artist, args.title, resp.message
@@ -457,10 +715,21 @@ impl VinylMcpServer {
     )]
     async fn update_record_condition(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<UpdateRecordConditionArgs>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.update_record_condition_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn update_record_condition_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<UpdateRecordConditionArgs>,
     ) -> Result<String, String> {
         let id = args.id;
-        let details = self.client.update_record_condition(id, &args).await?;
+        let details = client.update_record_condition(id, &args).await?;
         serde_json::to_string(&details)
             .map_err(|e| format!("Failed to serialize updated record details: {}", e))
     }
@@ -472,12 +741,20 @@ impl VinylMcpServer {
     )]
     async fn refresh_collection_prices(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<RefreshCollectionPricesArgs>,
     ) -> Result<String, String> {
-        let result = self
-            .client
-            .refresh_collection_prices(args.only_missing)
-            .await?;
+        let client = self.api(&context);
+        self.refresh_collection_prices_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn refresh_collection_prices_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<RefreshCollectionPricesArgs>,
+    ) -> Result<String, String> {
+        let result = client.refresh_collection_prices(args.only_missing).await?;
         serde_json::to_string(&result)
             .map_err(|e| format!("Failed to serialize price refresh result: {}", e))
     }
@@ -487,8 +764,16 @@ impl VinylMcpServer {
         name = "get_roon_status",
         description = "Inspects the Roon Core integration status, including whether the backend is connected and paired with Roon Core, core name, host, port, active zone, and all available playback zones."
     )]
-    async fn get_roon_status(&self) -> Result<String, String> {
-        let status = self.client.get_roon_status().await?;
+    async fn get_roon_status(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_roon_status_impl(&client).await
+    }
+
+    async fn get_roon_status_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let status = client.get_roon_status().await?;
         serde_json::to_string(&status)
             .map_err(|e| format!("Failed to serialize Roon status: {}", e))
     }
@@ -500,9 +785,20 @@ impl VinylMcpServer {
     )]
     async fn get_record_placement(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<GetRecordPlacementArgs>,
     ) -> Result<String, String> {
-        match self.client.get_record_placement(args.discogs_id).await? {
+        let client = self.api(&context);
+        self.get_record_placement_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn get_record_placement_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<GetRecordPlacementArgs>,
+    ) -> Result<String, String> {
+        match client.get_record_placement(args.discogs_id).await? {
             Some(placement) => serde_json::to_string(&placement)
                 .map_err(|e| format!("Failed to serialize placement: {}", e)),
             None => Ok(format!(
@@ -517,8 +813,16 @@ impl VinylMcpServer {
         name = "get_storage_layout",
         description = "Returns the user's shelves per medium (vinyl, cd) with their compartment grid: capacity, used discs, number of records and the first and last artist per compartment, plus the number of records without a place."
     )]
-    async fn get_storage_layout(&self) -> Result<String, String> {
-        let layout = self.client.get_storage_layout().await?;
+    async fn get_storage_layout(
+        &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.get_storage_layout_impl(&client).await
+    }
+
+    async fn get_storage_layout_impl(&self, client: &VinylApiClient) -> Result<String, String> {
+        let layout = client.get_storage_layout().await?;
         serde_json::to_string(&layout)
             .map_err(|e| format!("Failed to serialize storage layout: {}", e))
     }
@@ -530,11 +834,20 @@ impl VinylMcpServer {
     )]
     async fn get_label_inbox(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<GetLabelInboxArgs>,
+    ) -> Result<CallToolResult, String> {
+        let client = self.api(&context);
+        self.get_label_inbox_impl(&client, Parameters(args)).await
+    }
+
+    async fn get_label_inbox_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<GetLabelInboxArgs>,
     ) -> Result<CallToolResult, String> {
         let limit = args.limit.unwrap_or(5).clamp(1, 10);
-        let inbox = self
-            .client
+        let inbox = client
             .list_label_photos(LabelPhotoStatus::Pending, limit)
             .await?;
         if inbox.photos.is_empty() {
@@ -551,8 +864,7 @@ impl VinylMcpServer {
                 .map_err(|e| format!("Failed to serialize label photos: {}", e))?
         ))];
         for photo in &inbox.photos {
-            let (bytes, mime_type) = self
-                .client
+            let (bytes, mime_type) = client
                 .get_label_photo_image(photo.id, LABEL_PHOTO_MAX_EDGE_PX)
                 .await?;
             content.push(ContentBlock::text(format!("Label photo {}:", photo.id)));
@@ -571,6 +883,17 @@ impl VinylMcpServer {
     )]
     async fn resolve_label_photo(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<ResolveLabelPhotoArgs>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.resolve_label_photo_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn resolve_label_photo_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<ResolveLabelPhotoArgs>,
     ) -> Result<String, String> {
         let status = LabelPhotoStatus::parse(args.status.trim()).ok_or_else(|| {
@@ -579,8 +902,7 @@ impl VinylMcpServer {
                 args.status
             )
         })?;
-        let photo = self
-            .client
+        let photo = client
             .update_label_photo(
                 args.id,
                 &UpdateLabelPhotoRequest {
@@ -603,6 +925,17 @@ impl VinylMcpServer {
     )]
     async fn create_manual_record(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<CreateManualRecordArgs>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.create_manual_record_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn create_manual_record_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<CreateManualRecordArgs>,
     ) -> Result<String, String> {
         let request = ManualRecordRequest {
@@ -621,7 +954,7 @@ impl VinylMcpServer {
             value: args.value,
             label_photo_id: None,
         };
-        let created = self.client.create_manual_record(&request).await?;
+        let created = client.create_manual_record(&request).await?;
         serde_json::to_string(&created)
             .map_err(|e| format!("Failed to serialize manual record: {}", e))
     }
@@ -633,9 +966,20 @@ impl VinylMcpServer {
     )]
     async fn check_manual_record(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<CheckManualRecordArgs>,
     ) -> Result<String, String> {
-        let candidates = self.client.check_manual_record(args.id).await?;
+        let client = self.api(&context);
+        self.check_manual_record_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn check_manual_record_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<CheckManualRecordArgs>,
+    ) -> Result<String, String> {
+        let candidates = client.check_manual_record(args.id).await?;
         if candidates.is_empty() {
             return Ok(format!(
                 "No Discogs release found for manual record {}.",
@@ -653,10 +997,20 @@ impl VinylMcpServer {
     )]
     async fn take_over_manual_record(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
         Parameters(args): Parameters<TakeOverManualRecordArgs>,
     ) -> Result<String, String> {
-        let result = self
-            .client
+        let client = self.api(&context);
+        self.take_over_manual_record_impl(&client, Parameters(args))
+            .await
+    }
+
+    async fn take_over_manual_record_impl(
+        &self,
+        client: &VinylApiClient,
+        Parameters(args): Parameters<TakeOverManualRecordArgs>,
+    ) -> Result<String, String> {
+        let result = client
             .take_over_manual_record(
                 args.id,
                 &TakeoverRequest {
@@ -677,13 +1031,23 @@ impl VinylMcpServer {
     )]
     async fn export_collection(
         &self,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        Parameters(args): Parameters<ExportCollectionArgs>,
+    ) -> Result<String, String> {
+        let client = self.api(&context);
+        self.export_collection_impl(&client, Parameters(args)).await
+    }
+
+    async fn export_collection_impl(
+        &self,
+        client: &VinylApiClient,
         Parameters(args): Parameters<ExportCollectionArgs>,
     ) -> Result<String, String> {
         let fmt = args.format.trim().to_lowercase();
         if fmt != "json" && fmt != "csv" {
             return Err("Invalid export format. Only 'json' and 'csv' are supported.".to_string());
         }
-        self.client.export_collection(&fmt).await
+        client.export_collection(&fmt).await
     }
 }
 
@@ -840,8 +1204,9 @@ impl ServerHandler for VinylMcpServer {
     async fn read_resource(
         &self,
         request: rmcp::model::ReadResourceRequestParams,
-        _context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::service::RoleServer>,
     ) -> Result<rmcp::model::ReadResourceResponse, rmcp::ErrorData> {
+        let client = self.api(&context);
         let uri = request.uri.as_str();
         match uri {
             "vinyl://collection/summary" => {
@@ -870,11 +1235,11 @@ impl ServerHandler for VinylMcpServer {
                 };
 
                 let (collection_resp, vinyl_resp, cd_resp, unplayed_resp, genre_breakdown) = tokio::join!(
-                    self.client.get_collection(&total_args),
-                    self.client.get_collection(&vinyl_args),
-                    self.client.get_collection(&cd_args),
-                    self.client.get_unplayed_records(&unplayed_args),
-                    self.client.get_genre_breakdown(),
+                    client.get_collection(&total_args),
+                    client.get_collection(&vinyl_args),
+                    client.get_collection(&cd_args),
+                    client.get_unplayed_records(&unplayed_args),
+                    client.get_genre_breakdown(),
                 );
 
                 let collection_resp =
@@ -904,8 +1269,7 @@ impl ServerHandler for VinylMcpServer {
                 Ok(rmcp::model::ReadResourceResult::new(vec![content]).into())
             }
             "vinyl://collection/value" => {
-                let val_resp = self
-                    .client
+                let val_resp = client
                     .get_collection_value()
                     .await
                     .map_err(|e| rmcp::ErrorData::internal_error(e, None))?;
@@ -919,15 +1283,13 @@ impl ServerHandler for VinylMcpServer {
                 Ok(rmcp::model::ReadResourceResult::new(vec![content]).into())
             }
             "vinyl://stats/overview" => {
-                let top_records = self
-                    .client
+                let top_records = client
                     .get_top_records(None, None)
                     .await
                     .map_err(|e| rmcp::ErrorData::internal_error(e, None))?;
                 let top_5: Vec<_> = top_records.into_iter().take(5).collect();
 
-                let recent_listens = self
-                    .client
+                let recent_listens = client
                     .get_recent_listens(None, None)
                     .await
                     .map_err(|e| rmcp::ErrorData::internal_error(e, None))?;
@@ -1102,6 +1464,43 @@ mod tests {
 
         let p4 = VinylMcpServer::process_label_inbox_prompt_attr();
         assert_eq!(p4.name, "process_label_inbox");
+    }
+
+    #[test]
+    fn test_http_context_uses_injected_client_and_stdio_falls_back() {
+        let default_client = VinylApiClient::new("http://default".to_string(), None, None, None);
+        let injected = Arc::new(VinylApiClient::new(
+            "http://injected".to_string(),
+            Some("per-user".to_string()),
+            None,
+            None,
+        ));
+        let server = VinylMcpServer::new(default_client);
+
+        let mut extensions = rmcp::model::Extensions::new();
+        let mut parts = http::Request::builder()
+            .uri("/api/mcp")
+            .body(())
+            .unwrap()
+            .into_parts()
+            .0;
+        parts.extensions.insert(crate::McpRequestContext {
+            user_id: 7,
+            username: "user".to_string(),
+            client: injected.clone(),
+        });
+        extensions.insert(parts);
+
+        assert!(Arc::ptr_eq(
+            &server.api_from_extensions(&extensions),
+            &injected
+        ));
+
+        let stdio_extensions = rmcp::model::Extensions::new();
+        assert!(Arc::ptr_eq(
+            &server.api_from_extensions(&stdio_extensions),
+            &server.client
+        ));
     }
 
     #[test]

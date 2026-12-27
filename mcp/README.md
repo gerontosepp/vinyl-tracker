@@ -2,14 +2,14 @@
 
 Ein hochperformanter **Model Context Protocol (MCP) Server** in Rust, der die Dienste des **Vinyl Tracker Backends** vollständig für MCP-fähige KI-Assistenten bereitstellt.
 
-Der Server implementiert **Option 1 (REST-Client)**: Er kommuniziert direkt über die REST-API mit dem Vinyl Tracker Backend (Rust/Axum). Dadurch werden alle zentralen Validierungs-, Synchronisations- (Discogs API) und Caching-Mechanismen des Backends wiederverwendet.
+Der Server ist **direkt im Backend eingebettet**: HTTP-fähige MCP-Clients verbinden sich per **Streamable HTTP** mit `https://<domain>/api/mcp` und einem persönlichen Token aus **Einstellungen → MCP-Zugriff** (Tokens werden nur einmal angezeigt und bei Passwort-Reset widerrufen). Das Binary `vinyl-mcp-server` in diesem Verzeichnis bleibt als dünner **stdio-Wrapper** für Clients ohne HTTP-Unterstützung erhalten. Beide Transporte nutzen dieselbe Implementierung im Shared Crate `backend/crates/vinyl-mcp`; die Ausführung delegiert weiterhin über die REST-API an das Backend (Rust/Axum), sodass Validierungs-, Synchronisations- (Discogs API) und Caching-Mechanismen nicht dupliziert werden.
 
 ---
 
 ## ⚡ Highlights
 
-- **Offizielles Rust MCP SDK:** Basiert auf `rmcp` (v3.5) mit voller Protokollkonformität (stdio Transport).
-- **Robuste Authentifizierung:** Unterstützt automatischen Login via Benutzername & Passwort mit Token-Lifecycle-Management sowie direkte JWT-Bearer-Tokens.
+- **Offizielles Rust MCP SDK:** Basiert auf `rmcp` (v3.17) mit vollem Streamable-HTTP- und stdio-Transport.
+- **Persönliche Tokens & stdio-Kompatibilität:** Im Backend authentifiziert ein Bearer-Token (pro Benutzer, widerrufbar) den HTTP-Endpunkt; das stdio-Binary unterstützt weiterhin Login via Benutzername/Passwort oder JWT-Bearer.
 - **Kompakt & Null-Overhead:** Native Binärdatei (~10 MB), startet in Millisekunden und benötigt keine Runtime-Interpreter (Python/Node).
 - **Saubere Standard-I/O-Trennung:** Protokoll-Nachrichten laufen strikt über `stdout`, strukturierte Logs und Fehlermeldungen über `stderr`.
 - **Ressourcen & Prompts:** Unterstützt MCP-Ressourcen (`vinyl://`) und interaktive LLM-Prompts (Empfehlungen & Grading-Audits).
@@ -127,7 +127,28 @@ Die Version stammt aus `mcp/Cargo.toml` und wird auch im MCP-`initialize`-Handsh
 
 ---
 
-## ⚙️ Konfiguration (Umgebungsvariablen)
+## 🌐 Streamable HTTP (empfohlen)
+
+1. In der App unter **Einstellungen → MCP-Zugriff** ein Token anlegen und kopieren (wird nur einmal angezeigt).
+2. MCP-Client konfigurieren:
+
+```json
+{
+  "mcpServers": {
+    "vinyl-tracker": {
+      "type": "http",
+      "url": "https://vinyl.example.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer vtm_dein_token"
+      }
+    }
+  }
+}
+```
+
+Der Endpunkt arbeitet zustandslos und akzeptiert `Authorization: Bearer <Token>`; fehlende, ungültige oder widerrufene Tokens liefern `401`, Überschreitungen des Limits (`MCP_RATE_LIMIT_PER_MINUTE`) `429`. Bei einem Passwort-Reset werden alle Tokens des Benutzers widerrufen. Hosts werden über `MCP_ALLOWED_HOSTS` bzw. automatisch aus `WEBAUTHN_RP_ID`/`CORS_ALLOWED_ORIGINS` geprüft.
+
+## ⚙️ Konfiguration (Umgebungsvariablen, stdio)
 
 Der Server liest Konfigurationswerte aus Umgebungsvariablen oder einer optionalen `.env`-Datei:
 

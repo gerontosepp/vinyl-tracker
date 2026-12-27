@@ -23,6 +23,11 @@ pub struct RequestTimeouts {
 }
 
 impl RequestTimeouts {
+    /// MCP requests are long-lived streams/tool calls with their own HTTP client timeouts.
+    pub fn is_exempt(&self, path: &str) -> bool {
+        path == "/api/mcp"
+    }
+
     pub fn for_path(&self, path: &str) -> Duration {
         if LONG_RUNNING_PATHS
             .iter()
@@ -41,6 +46,9 @@ pub async fn request_timeout_middleware(
     next: Next,
 ) -> Response {
     let path = request.uri().path().to_owned();
+    if timeouts.is_exempt(&path) {
+        return next.run(request).await;
+    }
     let limit = timeouts.for_path(&path);
 
     match tokio::time::timeout(limit, next.run(request)).await {
@@ -114,6 +122,25 @@ mod tests {
         let problem: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(problem["status"], 503);
         assert!(problem["detail"].as_str().unwrap().contains("time limit"));
+    }
+
+    #[tokio::test]
+    async fn test_mcp_requests_are_exempt_from_the_standard_timeout() {
+        let slow = || async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            "done"
+        };
+        let app = Router::new()
+            .route("/api/mcp", axum::routing::post(slow))
+            .layer(axum::middleware::from_fn_with_state(
+                TIMEOUTS,
+                request_timeout_middleware,
+            ));
+        let res = app
+            .oneshot(Request::post("/api/mcp").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
     }
 
     #[tokio::test]

@@ -178,7 +178,17 @@ Für den produktiven Einsatz auf einem Server (z.B. als Docker-VM unter Proxmox)
    WEBAUTHN_RP_ORIGIN=https://vinyl.meinedomain.de
    # IP des Reverse Proxys ergänzen, falls er nicht in den Docker-Netzen liegt
    TRUSTED_PROXIES=172.16.0.0/12,192.168.0.0/16,<IP-des-Reverse-Proxys>
+   # MCP-Endpunkt /api/mcp (optional; Defaults leiten Hosts aus WEBAUTHN_RP_ID/CORS ab)
+   # MCP_ALLOWED_HOSTS=vinyl.meinedomain.de
+   # MCP_RATE_LIMIT_PER_MINUTE=60
+   # MCP_AUTH_RATE_LIMIT_PER_MINUTE=120
    ```
+   > [!NOTE]
+   > Der eingebettete MCP-Server ist unter `https://vinyl.meinedomain.de/api/mcp` erreichbar
+   > (Streamable HTTP). Tokens werden in der App unter **Einstellungen → MCP-Zugriff** angelegt
+   > und nur einmal angezeigt. Der Frontend-Nginx deaktiviert für `/api/mcp` das Response-Buffering;
+   > ein vorgeschalteter Proxy (NPM) sollte für diesen Pfad ebenfalls Streaming zulassen
+   > (`proxy_buffering off;`, ausreichender `proxy_read_timeout`, z. B. 300 s).
    > [!IMPORTANT]
    > Passkeys benötigen einen Secure Context (HTTPS) und eine RP-ID, die zur aufgerufenen Domain passt. `WEBAUTHN_RP_ID` ist die Domain ohne Schema/Port (keine IP-Adresse), `WEBAUTHN_RP_ORIGIN` der exakte Origin inklusive `https://`. Fehlen die Werte, bleibt das Passwort-Login uneingeschränkt nutzbar; Passkeys lassen sich dann nicht registrieren. Lokal passen die Standardwerte `localhost` / `https://localhost:5173`.
    > [!IMPORTANT]

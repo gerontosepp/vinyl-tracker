@@ -19,6 +19,7 @@ import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { AiProviderSettingsComponent } from './components/ai-provider-settings/ai-provider-settings.component';
 import { UserManagementComponent } from './components/user-management/user-management.component';
 import { PasskeySettingsComponent } from './components/passkey-settings/passkey-settings.component';
+import { McpSettingsComponent } from './components/mcp-settings/mcp-settings.component';
 import { APP_VERSION } from '../../core/constants/release-info.data';
 import { HelpLinkComponent } from '../../shared/components/help-link/help-link.component';
 
@@ -47,6 +48,7 @@ interface PendingRestore {
     AiProviderSettingsComponent,
     UserManagementComponent,
     PasskeySettingsComponent,
+    McpSettingsComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -195,6 +197,9 @@ interface PendingRestore {
 
             <!-- Passkeys (WebAuthn): passwordless login with Face ID / Touch ID / security keys -->
             <app-passkey-settings />
+
+            <!-- MCP access tokens for AI assistants -->
+            <app-mcp-settings />
 
             <!-- Discogs Integration -->
             <div

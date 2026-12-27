@@ -35,6 +35,7 @@ Als Format dient der bewährte Standard für Architecture Decision Records (ange
 | [ADR-0026](0026-anbieterunabhaengige-ki-verbindungen.md) | 2026-11-13 | Anbieterunabhängige KI-Verbindungen (OpenAI-kompatibler Client mit Presets, eine Standard-Verbindung) | `Accepted` |
 | [ADR-0027](0027-benutzerverwaltung-mit-admin-rolle.md) | 2026-12-08 | Benutzerverwaltung mit Admin-Rolle, Sperrstatus und Erststart-Setup | `Accepted` |
 | [ADR-0028](0028-passkeys-webauthn-fuer-passwortlosen-login.md) | 2026-12-19 | Passkeys (WebAuthn) für passwortlosen Login | `Accepted` |
+| [ADR-0029](0029-eingebetteter-mcp-server-streamable-http.md) | 2026-12-25 | Eingebetteter MCP-Server mit Streamable HTTP und persönlichen Tokens | `Accepted` |
 
 ---
 

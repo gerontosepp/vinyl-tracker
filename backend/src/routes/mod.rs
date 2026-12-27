@@ -3,6 +3,7 @@ pub mod analytics;
 pub mod collection;
 pub mod discogs;
 pub mod label_photos;
+pub mod mcp;
 pub mod print;
 pub mod proxy;
 pub mod records;
@@ -83,6 +84,8 @@ pub fn create_app(state: AppState) -> Router {
 
     // 3. Build Router
     Router::new()
+        // Embedded MCP server (Streamable HTTP, personal bearer tokens)
+        .merge(mcp::router(state.clone()))
         // Actuator endpoints (nested under /actuator)
         .nest("/actuator", actuator::router())
         // User & Auth endpoints (nested under /api/users)

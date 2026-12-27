@@ -1658,7 +1658,7 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vinyl-api-types"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "schemars",
  "serde",
@@ -1667,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "vinyl-mcp"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "base64",
  "http",
@@ -1684,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "vinyl-mcp-server"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "dotenvy",
  "rmcp",
